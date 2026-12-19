@@ -1,1044 +1,696 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>地胶拼接可视化工具</title>
-    <script src="https://cdn.tailwindcss.com?v=20240607"></script>
-    <link href="https://cdn.jsdelivr.net/npm/font-awesome@4.7.0/css/font-awesome.min.css?v=20240607" rel="stylesheet">
-    
-    <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
-    <meta http-equiv="Pragma" content="no-cache">
-    <meta http-equiv="Expires" content="0">
-    
-    <script>
-        tailwind.config = {
-            theme: {
-                extend: {
-                    colors: {
-                        primary: '#2563eb',
-                        secondary: '#3b82f6',
-                        accent: '#f97316',
-                        neutral: '#f3f4f6',
-                        dark: '#1f2937'
-                    },
-                    fontFamily: {
-                        inter: ['Inter', 'sans-serif'],
-                    },
-                }
-            }
-        }
-    </script>
-    <style type="text/tailwindcss">
-        @layer utilities {
-            .content-auto {
-                content-visibility: auto;
-            }
-            .shadow-soft {
-                box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
-            }
-            .transition-all-300 {
-                transition: all 0.3s ease;
-            }
-            .input-focus {
-                @apply focus:ring-2 focus:ring-primary/50 focus:border-primary;
-            }
-            .btn-hover {
-                @apply hover:shadow-lg hover:-translate-y-0.5 transition-all duration-300;
-            }
-            .modal-backdrop {
-                @apply fixed inset-0 bg-black/50 flex items-center justify-center z-50;
-            }
-            .modal-content {
-                @apply bg-white rounded-lg p-5 max-w-sm w-full mx-4 shadow-lg;
-            }
-            .btn-copied {
-                @apply bg-green-600 hover:bg-green-700 transition-all duration-300;
-            }
-            .update-modal {
-                @apply z-50 fixed inset-0 bg-black/30 flex items-center justify-center p-4;
-            }
-            .update-content {
-                @apply bg-white rounded-xl shadow-xl max-w-sm w-full max-h-[70vh] overflow-y-auto;
-            }
-            .update-header {
-                @apply bg-primary text-white p-4 rounded-t-xl flex justify-between items-center;
-            }
-            .update-body {
-                @apply p-4 space-y-3 text-sm;
-            }
-            .update-footer {
-                @apply p-3 border-t border-gray-100 flex justify-end;
-            }
-            /* 新增分段输入弹窗样式 */
-            .segment-modal {
-                @apply fixed inset-0 bg-black/50 flex items-center justify-center z-50;
-            }
-            .segment-content {
-                @apply bg-white rounded-lg p-6 max-w-sm w-full mx-4 shadow-lg;
-            }
-            .segment-input {
-                @apply w-full px-4 py-2.5 border border-gray-300 rounded-lg input-focus transition-all-300 shadow-sm mt-2 mb-4;
-            }
-        }
-    </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>地胶拼接可视化工具 · 改进版</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<link href="https://cdn.jsdelivr.net/npm/font-awesome@4.7.0/css/font-awesome.min.css" rel="stylesheet">
+<script>
+tailwind.config = { theme: { extend: { colors: {
+  primary:'#2563eb', secondary:'#0ea5e9', accent:'#f97316', ink:'#0f172a'
+}, fontFamily: { sans:['Inter','-apple-system','Segoe UI','Microsoft YaHei','sans-serif'] } } } };
+</script>
+<style>
+  html,body{height:100%}
+  body{background:#f1f5f9}
+  .card{background:#fff;border:1px solid #e8edf3;border-radius:14px;box-shadow:0 2px 10px rgba(15,23,42,.05)}
+  .btn{display:inline-flex;align-items:center;justify-content:center;gap:.4rem;border-radius:9px;font-weight:600;transition:.18s;cursor:pointer}
+  .btn:disabled{opacity:.45;cursor:not-allowed}
+  .btn-primary{background:#2563eb;color:#fff}.btn-primary:hover:not(:disabled){background:#1d4ed8;transform:translateY(-1px);box-shadow:0 6px 16px rgba(37,99,235,.25)}
+  .btn-accent{background:#f97316;color:#fff}.btn-accent:hover:not(:disabled){background:#ea580c;transform:translateY(-1px)}
+  .btn-ghost{background:#f1f5f9;color:#334155}.btn-ghost:hover:not(:disabled){background:#e2e8f0}
+  .btn-outline{background:#fff;color:#2563eb;box-shadow:inset 0 0 0 1.5px #2563eb}.btn-outline:hover:not(:disabled){background:#eff6ff}
+  .field-input{width:100%;padding:.55rem .75rem;border:1px solid #cbd5e1;border-radius:9px;outline:none;transition:.18s}
+  .field-input:focus{border-color:#2563eb;box-shadow:0 0 0 3px rgba(37,99,235,.13)}
+  .tab-btn{padding:.4rem .7rem;border-radius:8px;font-size:.82rem;font-weight:600;color:#64748b}
+  .tab-btn.active{background:#2563eb;color:#fff}
+  label:has(input:checked){border-color:#2563eb;background:#eff6ff;color:#2563eb}
+  #canvas{display:block;width:100%;height:100%;touch-action:none;cursor:crosshair;border-radius:10px;background:#fff}
+  .scroll-thin::-webkit-scrollbar{width:7px;height:7px}
+  .scroll-thin::-webkit-scrollbar-thumb{background:#cbd5e1;border-radius:8px}
+  .fade-in{animation:fade .22s ease both}@keyframes fade{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:none}}
+  kbd{background:#f1f5f9;border:1px solid #cbd5e1;border-bottom-width:2px;border-radius:5px;padding:0 5px;font-size:.72rem}
+</style>
 </head>
-<body class="bg-gray-50 font-inter text-dark min-h-screen" data-app-version="20241101">
-    <!-- 更新公告弹窗 - 修改后版本 -->
-    <div id="update-modal" class="update-modal hidden">
-        <div class="update-content">
-            <div class="update-header">
-                <h2 class="text-base font-bold">✨ 功能重磅升级</h2>
-                <button id="close-update" class="text-white hover:text-gray-200 transition-colors p-1">
-                    <i class="fa fa-times"></i>
-                </button>
-            </div>
-            <div class="update-body">
-                <div class="flex items-start p-3 bg-blue-50 rounded-lg">
-                    <div class="text-primary mt-1 mr-2 text-xl">
-                        <i class="fa fa-magic"></i>
-                    </div>
-                    <div class="w-full">
-                        <h3 class="font-semibold text-gray-800 mb-2">1.8米宽幅地胶 全场景智能填充</h3>
-                        <p class="text-gray-600 leading-relaxed">
-                            已支持<span class="text-accent font-medium">小于0.4米、除三乘二</span>等所有余数场景，<br>
-                            任意余数均可<span class="text-primary font-medium">一键智能填充</span>，从此一劳永逸！<br>
-                            操作更便捷，效率再提升！
-                        </p>
-                    </div>
-                </div>
-            </div>
-            <div class="update-footer">
-                <button id="confirm-update" class="bg-primary hover:bg-primary/90 text-white font-medium py-1 px-3 rounded-lg transition-all duration-300 text-sm">
-                    立即体验
-                </button>
-            </div>
-        </div>
+<body class="font-sans text-ink">
+<div class="max-w-[1500px] mx-auto p-3 sm:p-5">
+
+  <header class="flex flex-wrap items-center gap-3 mb-4">
+    <img src="https://s41.ax1x.com/2026/01/03/pZUjfv6.png" alt="logo" class="h-12 sm:h-14 object-contain">
+    <div class="mr-auto">
+      <h1 class="text-xl sm:text-2xl font-bold tracking-tight">地胶拼接可视化工具 <span class="align-middle text-[10px] font-bold text-white bg-primary px-2 py-0.5 rounded-full ml-1">V2</span></h1>
+      <p class="text-xs text-slate-500 mt-0.5">全宽度智能余数填充 · 材料清单 · 可交互拼装预览</p>
     </div>
+    <button id="copy-plain-btn" class="btn btn-outline px-3 py-2 text-sm" title="只复制拼接图，不含下料明细"><i class="fa fa-picture-o"></i><span class="hidden sm:inline">复制拼接图</span></button>
+    <button id="copy-btn" class="btn btn-primary px-3 py-2 text-sm" title="复制拼接图+下料明细"><i class="fa fa-copy"></i><span class="hidden sm:inline">复制拼接图+下料明细</span></button>
+  </header>
 
-    <!-- 提示对话框 -->
-    <div id="message-modal" class="modal-backdrop hidden" style="display: none;">
-        <div class="modal-content">
-            <div class="text-center mb-3">
-                <i id="modal-icon" class="fa fa-info-circle text-3xl text-primary mb-2"></i>
-                <p id="modal-message" class="text-base"></p>
-            </div>
-            <button id="modal-ok" class="w-full bg-primary hover:bg-primary/90 text-white font-medium py-1.5 px-3 rounded-lg transition-all-300 text-sm">
-                确定
-            </button>
+  <main class="grid grid-cols-1 lg:grid-cols-[350px_minmax(0,1fr)] gap-4 items-stretch">
+
+    <!-- 左侧控制栏 -->
+    <aside class="space-y-4">
+      <section class="card p-4">
+        <h2 class="font-bold text-primary mb-3"><i class="fa fa-arrows-alt mr-2"></i>场地设置</h2>
+        <div class="grid grid-cols-2 gap-3">
+          <div><label class="block text-xs text-slate-500 mb-1">场地宽度 W (米)</label><input id="field-w" type="number" min="0.1" step="0.1" placeholder="如 8.4" class="field-input"></div>
+          <div><label class="block text-xs text-slate-500 mb-1">场地长度 L (米)</label><input id="field-l" type="number" min="0.1" step="0.1" placeholder="如 20" class="field-input"></div>
         </div>
-    </div>
-
-    <!-- 新增：余数<0.4米 自定义分段输入弹窗 -->
-    <div id="segment-modal" class="segment-modal hidden" style="display: none;">
-        <div class="segment-content">
-            <h3 class="text-lg font-bold text-primary flex items-center">
-                <i class="fa fa-split mr-2"></i>自定义分段填充
-            </h3>
-            <p class="text-gray-600 mt-2" id="segment-tip">
-                检测到余数宽度：<span id="segment-remainder" class="font-semibold text-accent"></span>米（小于0.4米）
-            </p>
-            <p class="text-gray-700">请输入要分成的段数（正整数）：</p>
-            <input type="number" id="segment-count" class="segment-input" min="1" step="1" placeholder="例如：4、5、6">
-            <div class="flex gap-3 mt-2">
-                <button id="segment-cancel" class="flex-1 bg-gray-200 text-gray-700 font-medium py-2 px-4 rounded-lg btn-hover">
-                    取消
-                </button>
-                <button id="segment-confirm" class="flex-1 bg-primary hover:bg-primary/90 text-white font-medium py-2 px-4 rounded-lg btn-hover">
-                    确认填充
-                </button>
-            </div>
+        <div class="mt-3">
+          <label class="block text-xs text-slate-500 mb-1">标准地胶宽度 (米)</label>
+          <div class="grid grid-cols-4 gap-1.5">
+            <label class="text-center border rounded-lg py-1.5 text-sm cursor-pointer has-[:checked]:border-primary has-[:checked]:bg-blue-50 has-[:checked]:text-primary"><input type="radio" name="sw" value="1.5" class="hidden"><span>1.5</span></label>
+            <label class="text-center border rounded-lg py-1.5 text-sm cursor-pointer has-[:checked]:border-primary has-[:checked]:bg-blue-50 has-[:checked]:text-primary"><input type="radio" name="sw" value="1.6" class="hidden"><span>1.6</span></label>
+            <label class="text-center border rounded-lg py-1.5 text-sm cursor-pointer has-[:checked]:border-primary has-[:checked]:bg-blue-50 has-[:checked]:text-primary"><input type="radio" name="sw" value="1.8" checked class="hidden"><span>1.8</span></label>
+            <label class="text-center border rounded-lg py-1.5 text-sm cursor-pointer has-[:checked]:border-primary has-[:checked]:bg-blue-50 has-[:checked]:text-primary"><input type="radio" name="sw" value="2.0" class="hidden"><span>2.0</span></label>
+          </div>
         </div>
-    </div>
-
-    <div class="container mx-auto px-4 py-8 max-w-7xl">
-        <!-- 顶部标题和Logo -->
-        <header class="mb-6 flex flex-col sm:flex-row items-start sm:items-center gap-4">
-            <!-- 左侧logo -->
-            <div class="flex-shrink-0">
-                <img src="https://s41.ax1x.com/2026/01/03/pZUjfv6.png" 
-                     alt="欧百娜logo" 
-                     class="h-16 sm:h-20 object-contain mt-[-10px]">
-            </div>
-            
-            <!-- 右侧标题和说明文字 -->
-            <div class="flex flex-col">
-                <h1 class="text-[clamp(1.75rem,3vw,2.5rem)] font-bold text-dark">地胶拼接可视化工具</h1>
-                <p class="text-gray-600 mt-1">精确规划您的场地地胶布局，支持自定义尺寸和排列方式</p>
-            </div>
-        </header>
-
-        <!-- 主要内容区 -->
-        <div class="flex flex-col lg:flex-row gap-6">
-            <!-- 左侧输入控制区 -->
-            <div class="lg:w-1/3 space-y-5">
-                <!-- 场地设置卡片 - 紧凑布局 -->
-                <div class="bg-white rounded-xl shadow-soft p-5 border border-gray-100 transition-all-300 hover:shadow-md">
-                    <h2 class="text-xl font-bold mb-3 flex items-center text-primary">
-                        <i class="fa fa-arrows-alt mr-2"></i>场地设置
-                    </h2>
-                    <div class="space-y-3">
-                        <div>
-                            <label for="field-width" class="block text-sm font-medium text-gray-700 mb-1">
-                                场地宽度 (米)
-                            </label>
-                            <input type="number" id="field-width" min="0.1" step="0.1" 
-                                class="w-full px-4 py-2.5 border border-gray-300 rounded-lg input-focus transition-all-300 shadow-sm">
-                        </div>
-                        <div>
-                            <label for="field-length" class="block text-sm font-medium text-gray-700 mb-1">
-                                场地长度 (米)
-                            </label>
-                            <input type="number" id="field-length" min="0.1" step="0.1" 
-                                class="w-full px-4 py-2.5 border border-gray-300 rounded-lg input-focus transition-all-300 shadow-sm">
-                        </div>
-                        <!-- 标准地胶宽度选择 - 1行显示 -->
-                        <div class="space-y-2">
-                            <label class="block text-sm font-medium text-gray-700 mb-1">标准地胶宽度 (米)</label>
-                            <div class="grid grid-cols-4 gap-2">
-                                <label class="flex items-center cursor-pointer">
-                                    <input type="radio" name="standard-mat-width" value="1.5" class="mr-2 h-4 w-4 text-primary focus:ring-primary">
-                                    <span>1.5米</span>
-                                </label>
-                                <label class="flex items-center cursor-pointer">
-                                    <input type="radio" name="standard-mat-width" value="1.6" class="mr-2 h-4 w-4 text-primary focus:ring-primary">
-                                    <span>1.6米</span>
-                                </label>
-                                <label class="flex items-center cursor-pointer">
-                                    <input type="radio" name="standard-mat-width" value="1.8" checked class="mr-2 h-4 w-4 text-primary focus:ring-primary">
-                                    <span>1.8米</span>
-                                </label>
-                                <label class="flex items-center cursor-pointer">
-                                    <input type="radio" name="standard-mat-width" value="2.0" class="mr-2 h-4 w-4 text-primary focus:ring-primary">
-                                    <span>2.0米</span>
-                                </label>
-                            </div>
-                        </div>
-                        <div class="flex gap-3 mt-1">
-                            <button id="generate-btn" 
-                                class="flex-1 bg-primary hover:bg-primary/90 text-white font-medium py-2.5 px-4 rounded-lg btn-hover flex items-center justify-center shadow-sm">
-                                <i class="fa fa-magic mr-2"></i>生成地胶
-                            </button>
-                            <button id="reset-btn" disabled 
-                                class="bg-gray-200 text-gray-700 font-medium py-2.5 px-4 rounded-lg btn-hover flex items-center justify-center shadow-sm">
-                                <i class="fa fa-refresh mr-2"></i>重置
-                            </button>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- 地胶配置卡片 - 调整间距 -->
-                <div class="bg-white rounded-xl shadow-soft p-5 border border-gray-100 transition-all-300 hover:shadow-md">
-                    <h2 class="text-xl font-bold mb-4 flex items-center text-primary">
-                        <i class="fa fa-puzzle-piece mr-2"></i>地胶配置
-                    </h2>
-                    
-                    <!-- 添加自定义地胶 - 增加内部间距 -->
-                    <div class="space-y-4">
-                        <div class="bg-gray-50 rounded-lg p-4 border border-gray-200">
-                            <h3 class="font-semibold mb-3 flex items-center text-accent">
-                                <i class="fa fa-plus-circle mr-2"></i>添加地胶
-                            </h3>
-                            <div class="space-y-4">
-                                <div>
-                                    <label class="block text-sm font-medium text-gray-700 mb-1.5">宽度 (米)</label>
-                                    <input type="number" class="custom-mat-width w-full px-4 py-2.5 border border-gray-300 rounded-lg input-focus transition-all-300 shadow-sm" min="0.1" step="0.1">
-                                </div>
-                                <div>
-                                    <label class="block text-sm font-medium text-gray-700 mb-1.5">长度 (米)</label>
-                                    <input type="number" class="custom-mat-length w-full px-4 py-2.5 border border-gray-300 rounded-lg input-focus transition-all-300 shadow-sm" min="0.1" step="0.1">
-                                </div>
-                                <button class="add-mat-btn w-full bg-accent hover:bg-accent/90 text-white font-medium py-2.5 px-4 rounded-lg btn-hover flex items-center justify-center shadow-sm">
-                                    <i class="fa fa-plus mr-2"></i>手动添加地胶
-                                </button>
-                                
-                                <!-- 增加按钮之间的间距 -->
-                                <button id="smart-add-btn" disabled
-                                    class="w-full bg-primary/90 hover:bg-primary text-white font-medium py-2.5 px-4 rounded-lg btn-hover flex items-center justify-center shadow-sm mt-3">
-                                    <i class="fa fa-lightbulb-o mr-2"></i>无需输入一键智能添加地胶
-                                </button>
-                                
-                                <!-- 提示信息区域 -->
-                                <div id="smart-add-message" class="mt-3 text-sm text-orange-500">
-                                    智能添加只支持1.8米宽幅地胶
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-
-            <!-- 右侧画布显示区 -->
-            <div class="lg:w-2/3 space-y-6">
-                <div class="bg-white rounded-xl shadow-soft border border-gray-100 overflow-hidden transition-all-300 hover:shadow-md">
-                    <div class="p-3 border-b border-gray-100 flex justify-between items-center">
-                        <h2 class="text-xl font-bold flex items-center text-primary">
-                            <i class="fa fa-paint-brush mr-2"></i>地胶预览
-                        </h2>
-                        <div class="flex gap-2">
-                            <!-- 撤销按钮 -->
-                            <button id="undo-btn" disabled 
-                                class="bg-gray-200 hover:bg-gray-300 text-gray-700 font-medium py-2 px-4 rounded-lg btn-hover flex items-center justify-center shadow-sm">
-                                <i class="fa fa-undo mr-2"></i>撤销
-                            </button>
-                            <button id="copy-btn" disabled class="bg-secondary hover:bg-secondary/90 text-white font-medium py-2.5 px-4 rounded-lg btn-hover flex items-center justify-center shadow-sm">
-                                <i class="fa fa-copy mr-2"></i>复制拼装图
-                            </button>
-                        </div>
-                    </div>
-                    <div class="p-3 bg-gray-50 relative" id="canvas-container">
-                        <canvas id="canvas" class="w-full rounded-lg shadow-inner bg-white"></canvas>
-                        <!-- 画布为空时的提示信息 -->
-                        <div id="empty-canvas-message" class="absolute inset-0 flex items-center justify-center text-gray-400 text-lg">
-                            <div class="text-center">
-                                <i class="fa fa-th-large text-5xl mb-3 text-gray-300"></i>
-                                <p class="text-gray-500">请设置场地尺寸并生成地胶</p>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- 地胶文字大小调整 -->
-                <div class="bg-white rounded-xl shadow-soft p-5 border border-gray-100 transition-all-300 hover:shadow-md">
-                    <h2 class="text-xl font-bold mb-3 flex items-center text-primary">
-                        <i class="fa fa-text-height mr-2"></i>地胶文字大小
-                    </h2>
-                    <div class="flex items-center space-x-3">
-                        <button id="decrease-font-size" class="w-10 h-10 bg-gray-200 hover:bg-gray-300 rounded-lg flex items-center justify-center btn-hover">
-                            <i class="fa fa-minus text-gray-700"></i>
-                        </button>
-                        <span id="font-size-value" class="text-gray-700 font-medium">16px</span>
-                        <button id="increase-font-size" class="w-10 h-10 bg-gray-200 hover:bg-gray-300 rounded-lg flex items-center justify-center btn-hover">
-                            <i class="fa fa-plus text-gray-700"></i>
-                        </button>
-                        <input type="range" id="font-size-slider" min="8" max="100" value="16" step="1" 
-                            class="flex-1 h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer">
-                    </div>
-                </div>
-
-                <!-- 操作指南卡片 -->
-                <div class="bg-white rounded-xl shadow-soft p-5 border border-gray-100 transition-all-300 hover:shadow-md">
-                    <h2 class="text-xl font-bold mb-3 flex items-center text-primary">
-                        <i class="fa fa-info-circle mr-2"></i>操作指南
-                    </h2>
-                    <div class="grid grid-cols-1 md:grid-cols-2 gap-3 text-gray-700">
-                        <div class="flex items-start">
-                            <i class="fa fa-check-circle text-green-500 mt-1 mr-2"></i>
-                            <span>所有地胶都可以自由拖动和旋转</span>
-                        </div>
-                        <div class="flex items-start">
-                            <i class="fa fa-check-circle text-green-500 mt-1 mr-2"></i>
-                            <span>红色区域表示需要额外添加地胶的部分</span>
-                        </div>
-                        <div class="flex items-start">
-                            <i class="fa fa-check-circle text-green-500 mt-1 mr-2"></i>
-                            <span><b>按住Shift键并点击地胶可删除</b></span>
-                        </div>
-                        <div class="flex items-start">
-                            <i class="fa fa-check-circle text-green-500 mt-1 mr-2"></i>
-                            <span>可通过滑块或按钮调整地胶内文字大小</span>
-                        </div>
-                        <div class="flex items-start">
-                            <i class="fa fa-check-circle text-green-500 mt-1 mr-2"></i>
-                            <span>点击"复制拼装图"按钮可一键复制图片</span>
-                        </div>
-                        <div class="flex items-start">
-                            <i class="fa fa-check-circle text-green-500 mt-1 mr-2"></i>
-                            <span>复制后可直接粘贴到其他应用中使用</span>
-                        </div>
-                    </div>
-                </div>
-            </div>
+        <div class="mt-3 border-t pt-3">
+          <label class="block text-xs text-slate-500 mb-1.5">排布方向（地胶条沿哪条边铺设）</label>
+          <div class="flex gap-2">
+            <button id="dir-normal" class="btn tab-btn flex-1 border active">以宽度排布</button>
+            <button id="dir-swap" class="btn tab-btn flex-1 border">以长度排布 ⇄</button>
+          </div>
+          <div class="flex gap-2 mt-2">
+            <button id="view-h" class="btn tab-btn flex-1 border active">横向预览</button>
+            <button id="view-v" class="btn tab-btn flex-1 border">竖向预览 ↻</button>
+          </div>
+          <div id="dir-hint" class="text-[11px] text-slate-400 mt-1.5 leading-snug"></div>
         </div>
+        <div class="flex gap-2 mt-4">
+          <button id="generate-btn" class="btn btn-primary flex-1 py-2.5 text-sm"><i class="fa fa-magic"></i>生成地胶</button>
+          <button id="reset-btn" class="btn btn-ghost px-4 py-2.5 text-sm" disabled><i class="fa fa-refresh"></i>重置</button>
+        </div>
+      </section>
+
+      <section class="card p-4">
+        <h2 class="font-bold text-primary mb-1"><i class="fa fa-puzzle-piece mr-2"></i>余数区域补料</h2>
+        <p class="text-[11px] text-slate-500 mb-3">生成后按余数宽度自动切段，窄料也能物尽其用。支持全部标准宽度。</p>
+        <button id="smart-btn" class="btn btn-accent w-full py-2.5 text-sm" disabled><i class="fa fa-lightbulb-o"></i>一键智能填充余数</button>
+        <div id="smart-msg" class="text-xs text-orange-500 mt-2 min-h-[18px]">请先生成地胶</div>
+        <div class="border-t my-3"></div>
+        <div class="grid grid-cols-2 gap-2">
+          <div><label class="block text-xs text-slate-500 mb-1">手动补料 宽(米)</label><input id="custom-w" type="number" min="0.1" step="0.1" class="field-input"></div>
+          <div><label class="block text-xs text-slate-500 mb-1">长(米)</label><input id="custom-l" type="number" min="0.1" step="0.1" class="field-input"></div>
+        </div>
+        <button id="custom-btn" class="btn btn-ghost w-full py-2 mt-2 text-sm" disabled><i class="fa fa-plus"></i>手动添加一块</button>
+      </section>
+
+
+      <section class="card p-4">
+        <div class="flex items-center justify-between mb-2">
+          <h2 class="font-bold text-primary"><i class="fa fa-list mr-2"></i>材料清单</h2>
+          <span id="bom-count" class="text-[11px] text-slate-400">未生成</span>
+        </div>
+        <div class="scroll-thin overflow-auto max-h-56">
+          <table class="w-full text-left text-xs">
+            <thead class="text-slate-400 sticky top-0 bg-white"><tr><th class="py-1 font-medium">类型</th><th class="font-medium">宽*长</th><th class="font-medium text-right">条数</th><th class="font-medium text-right">用料面积</th></tr></thead>
+            <tbody id="bom-body"></tbody>
+          </table>
+        </div>
+      </section>
+    </aside>
+
+    <!-- 右侧画布 -->
+    <section class="card overflow-hidden flex flex-col">
+      <div class="flex flex-wrap items-center gap-2 p-2.5 border-b">
+        <div class="flex gap-1">
+          <button id="undo-btn" class="btn btn-ghost px-2.5 py-1.5 text-xs" disabled title="撤销 Ctrl+Z"><i class="fa fa-undo"></i></button>
+          <button id="redo-btn" class="btn btn-ghost px-2.5 py-1.5 text-xs" disabled title="重做 Ctrl+Y"><i class="fa fa-repeat"></i></button>
+        </div>
+        <div class="w-px h-5 bg-slate-200"></div>
+        <div class="flex gap-1">
+          <button id="zoom-out" class="btn btn-ghost px-2.5 py-1.5 text-xs" title="缩小"><i class="fa fa-minus"></i></button>
+          <span id="zoom-label" class="text-xs text-slate-500 w-12 text-center">—</span>
+          <button id="zoom-in" class="btn btn-ghost px-2.5 py-1.5 text-xs" title="放大"><i class="fa fa-plus"></i></button>
+          <button id="zoom-fit" class="btn btn-ghost px-2.5 py-1.5 text-xs" title="适应窗口"><i class="fa fa-arrows-alt"></i></button>
+        </div>
+        <div class="w-px h-5 bg-slate-200"></div>
+        <div class="flex items-center gap-2 text-xs text-slate-500">
+          <button id="font-minus" class="btn btn-ghost w-6 h-6"><i class="fa fa-minus"></i></button>
+          <span id="font-label" class="w-10 text-center">13px</span>
+          <button id="font-plus" class="btn btn-ghost w-6 h-6"><i class="fa fa-plus"></i></button>
+          <input id="font-slider" type="range" min="8" max="100" value="13" class="w-20 sm:w-32 accent-blue-600">
+        </div>
+        <div class="ml-auto flex gap-1">
+          <button id="rotate-btn" class="btn btn-ghost px-2.5 py-1.5 text-xs" disabled title="旋转选中地胶"><i class="fa fa-rotate-right"></i></button>
+          <button id="delete-btn" class="btn btn-ghost px-2.5 py-1.5 text-xs hover:!bg-red-50 hover:!text-red-600" disabled title="删除选中地胶"><i class="fa fa-trash"></i></button>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-3 px-3 py-2.5 bg-gradient-to-r from-blue-50 to-indigo-50 border-b">
+        <div class="shrink-0 flex items-center gap-1.5 text-xs font-bold text-primary whitespace-nowrap"><i class="fa fa-commenting-o"></i>对客户报价</div>
+        <div id="quote-text" class="flex-1 min-w-0 text-[13px] sm:text-sm font-semibold text-slate-800 leading-snug">请先生成地胶</div>
+        <button id="copy-quote" class="btn btn-primary shrink-0 px-3 py-1.5 text-xs"><i class="fa fa-copy mr-1"></i>复制</button>
+      </div>
+
+      <div id="canvas-wrap" class="relative bg-slate-50 flex-1" style="min-height:340px">
+        <canvas id="canvas"></canvas>
+        <div id="empty" class="absolute inset-0 flex flex-col items-center justify-center text-slate-400 pointer-events-none">
+          <i class="fa fa-th-large text-5xl mb-3 text-slate-300"></i><p class="text-sm">设置场地尺寸并点击「生成地胶」</p>
+        </div>
+        <div id="sel-panel" class="hidden absolute right-3 bottom-3 w-52 bg-white/95 backdrop-blur rounded-xl shadow-lg border p-3 text-xs fade-in">
+          <div class="font-bold text-primary mb-1.5"><i class="fa fa-cube mr-1"></i>选中地胶</div>
+          <div id="sel-info" class="text-slate-600 space-y-0.5 mb-2"></div>
+          <div class="flex gap-1"><button id="sel-rotate" class="btn btn-ghost flex-1 py-1"><i class="fa fa-rotate-right"></i>旋转</button><button id="sel-delete" class="btn btn-ghost flex-1 py-1 text-red-600"><i class="fa fa-trash"></i>删除</button></div>
+        </div>
+        <div class="absolute left-3 bottom-3 text-[10px] text-slate-400 bg-white/80 rounded px-2 py-1">滚轮缩放 · 拖空白平移 · 右键旋转 · <kbd>Shift</kbd>+点击删除 · <kbd>Del</kbd> 删除</div>
+      </div>
+
+      <details class="border-t p-3 text-xs text-slate-600">
+        <summary class="cursor-pointer font-semibold text-primary"><i class="fa fa-info-circle mr-1"></i>操作指南（展开）</summary>
+        <div class="grid sm:grid-cols-2 gap-x-5 gap-y-1.5 mt-3">
+          <div><i class="fa fa-check text-emerald-500 mr-1"></i>标准地胶沿宽度方向铺满，橙色为余数补料</div>
+          <div><i class="fa fa-check text-emerald-500 mr-1"></i>地胶可自由拖动，自动吸附场地边缘</div>
+          <div><i class="fa fa-check text-emerald-500 mr-1"></i>右键或按钮旋转 90°，旋转后拖拽仍精准</div>
+          <div><i class="fa fa-check text-emerald-500 mr-1"></i><kbd>Ctrl+Z</kbd> / <kbd>Ctrl+Y</kbd> 撤销重做</div>
+          <div><i class="fa fa-check text-emerald-500 mr-1"></i>右上角「复制拼接图」只发图，「复制拼接图+下料明细」发图带报价</div>
+          <div><i class="fa fa-check text-emerald-500 mr-1"></i>触控设备支持单指拖动、双指缩放</div>
+          <div><i class="fa fa-check text-emerald-500 mr-1"></i>长边场地可切换「以长度排布」并「竖向预览」</div>
+          <div><i class="fa fa-check text-emerald-500 mr-1"></i>报价按整卷换算：整条余数直接合并计价，需裁切的余数加 0.1m 余量并取一位小数</div>
+        </div>
+      </details>
+    </section>
+  </main>
+</div>
+
+<!-- 自定义段数弹窗 -->
+<div id="seg-modal" class="hidden fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
+  <div class="bg-white rounded-2xl shadow-2xl w-full max-w-xs p-5 fade-in">
+    <h3 class="font-bold text-primary"><i class="fa fa-scissors mr-1"></i>自定义分段填充</h3>
+    <p class="text-xs text-slate-500 mt-2">余数宽度为 <b id="seg-rem" class="text-accent"></b> 米，较窄。请输入要切成的段数，工具将按「场地长度 ÷ 段数」等分。</p>
+    <input id="seg-count" type="number" min="1" step="1" placeholder="例如 5、6、8" class="field-input mt-3">
+    <div class="flex gap-2 mt-4"><button id="seg-cancel" class="btn btn-ghost flex-1 py-2 text-sm">取消</button><button id="seg-ok" class="btn btn-primary flex-1 py-2 text-sm">确认填充</button></div>
+  </div>
+</div>
+<!-- 提示弹窗 -->
+<div id="msg-modal" class="hidden fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
+  <div class="bg-white rounded-2xl shadow-2xl w-full max-w-xs p-5 text-center fade-in">
+    <i id="msg-icon" class="fa fa-info-circle text-3xl text-primary mb-2"></i>
+    <p id="msg-text" class="text-sm text-slate-700 mb-4"></p>
+    <button id="msg-ok" class="btn btn-primary w-full py-2 text-sm">确定</button>
+  </div>
+</div>
+<!-- 更新说明弹窗（每次打开页面弹出） -->
+<div id="update-modal" class="hidden fixed inset-0 bg-black/50 z-[70] flex items-center justify-center p-4">
+  <div class="bg-white rounded-2xl shadow-2xl w-full max-w-md fade-in overflow-hidden" style="max-height:88vh;display:flex;flex-direction:column">
+    <div class="px-6 py-5 text-white" style="background:linear-gradient(135deg,#2563eb,#4f46e5)">
+      <div class="flex items-center gap-2">
+        <i class="fa fa-bullhorn text-2xl"></i>
+        <h2 class="text-lg font-bold">更新公告</h2>
+        <span class="ml-auto text-[11px] font-bold bg-white/25 px-2 py-0.5 rounded-full">V2.1</span>
+      </div>
+      <p class="text-xs text-white/80 mt-1">地胶拼接可视化工具 · 本次四大更新</p>
     </div>
+    <div class="px-6 py-5 overflow-y-auto" style="scrollbar-width:thin">
+      <div class="space-y-4">
+        <div class="flex gap-3">
+          <span class="shrink-0 w-7 h-7 rounded-full bg-blue-600 text-white text-sm font-bold flex items-center justify-center">1</span>
+          <div>
+            <div class="text-sm font-bold text-slate-800">全宽幅一键填充</div>
+            <div class="text-xs text-slate-500 mt-0.5 leading-relaxed">不再只支持 1.8 米，1.5 / 1.6 / 2.0 米等所有宽幅，都能一键智能填充余数区域</div>
+          </div>
+        </div>
+        <div class="flex gap-3">
+          <span class="shrink-0 w-7 h-7 rounded-full bg-blue-600 text-white text-sm font-bold flex items-center justify-center">2</span>
+          <div>
+            <div class="text-sm font-bold text-slate-800">竖长场地灵活拼接</div>
+            <div class="text-xs text-slate-500 mt-0.5 leading-relaxed">像 13×5 米这样的场地，现在支持以 5 米为宽度排布拼接，长宽方向自由切换</div>
+          </div>
+        </div>
+        <div class="flex gap-3">
+          <span class="shrink-0 w-7 h-7 rounded-full bg-blue-600 text-white text-sm font-bold flex items-center justify-center">3</span>
+          <div>
+            <div class="text-sm font-bold text-slate-800">报价文字自动生成</div>
+            <div class="text-xs text-slate-500 mt-0.5 leading-relaxed">自动输出拼接条数明细和用料面积文字，一键复制即可发给客户</div>
+          </div>
+        </div>
+        <div class="flex gap-3">
+          <span class="shrink-0 w-7 h-7 rounded-full bg-blue-600 text-white text-sm font-bold flex items-center justify-center">4</span>
+          <div>
+            <div class="text-sm font-bold text-slate-800">图片复制两种版本</div>
+            <div class="text-xs text-slate-500 mt-0.5 leading-relaxed">复制拼接图片时可选：纯拼接图，或带明细条数的版本</div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="px-6 py-4 border-t border-slate-100">
+      <button id="update-ok" class="btn btn-primary w-full py-2.5 text-sm">开始使用</button>
+      <div class="text-center text-[11px] text-slate-400 mt-2">点击空白处也可关闭</div>
+    </div>
+  </div>
+</div>
 
-    <script>
-        // 确保弹窗初始状态为隐藏
-        document.addEventListener('DOMContentLoaded', function() {
-            console.log('页面加载完成，初始化弹窗逻辑');
-            
-            // 检查是否已显示过更新公告（原始版本localStorage键）
-            const hasShownUpdate = localStorage.getItem('hasShownUpdate_20241101');
-            const updateModal = document.getElementById('update-modal');
-            
-            // 如果未显示过，显示更新公告
-            if (!hasShownUpdate) {
-                console.log('首次加载，显示更新公告弹窗');
-                updateModal.classList.remove('hidden');
-                updateModal.style.display = 'flex';
-                localStorage.setItem('hasShownUpdate_20241101', 'true');
-            }
-            
-            // 关闭更新公告的通用函数
-            function closeUpdateModal() {
-                updateModal.classList.add('hidden');
-                updateModal.style.display = 'none';
-                document.body.style.overflow = '';
-            }
-            
-            // 关闭按钮/确认按钮/空白处/ESC键关闭公告弹窗
-            document.addEventListener('click', function(e) {
-                if (e.target.id === 'close-update' || e.target.parentElement.id === 'close-update' || e.target.id === 'confirm-update') {
-                    closeUpdateModal();
-                }
-                if (e.target === updateModal) closeUpdateModal();
-            });
-            document.addEventListener('keydown', function(e) {
-                if (e.key === 'Escape') {
-                    closeUpdateModal();
-                    if (messageModal.style.display !== 'none') hideModal();
-                    if (segmentModal.style.display !== 'none') hideSegmentModal();
-                }
-            });
-            
-            // 强制设置消息弹窗初始状态
-            const messageModal = document.getElementById('message-modal');
-            messageModal.style.display = 'none';
-            // 初始化分段弹窗相关元素
-            const segmentModal = document.getElementById('segment-modal');
-            const segmentCount = document.getElementById('segment-count');
-            const segmentRemainder = document.getElementById('segment-remainder');
-            const segmentConfirm = document.getElementById('segment-confirm');
-            const segmentCancel = document.getElementById('segment-cancel');
-            // 全局变量存储当前余数（用于分段填充）
-            let currentRemainder = 0;
-            
-            // 余数区域地胶颜色
-            const REMAINDER_MAT_COLOR = '#D0823D';
-            // 操作历史记录
-            const history = [];
-            const MAX_HISTORY = 50;
-            // 浮点数精度修复
-            function precisionFix(num, decimals = 2) {
-                return Number(num.toFixed(decimals));
-            }
+<script>
+/* ============ 基础工具 ============ */
+const $ = id => document.getElementById(id);
+const clamp = (v,a,b) => Math.max(a,Math.min(b,v));
+const r2 = n => Number((Math.round(n*100)/100).toFixed(2));
+const fmt = n => Number(n).toFixed(2);
+const uid = () => Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 
-            // 保存状态/撤销/更新撤销按钮
-            function saveState() {
-                const state = { mats: JSON.parse(JSON.stringify(mats)), fieldLength, fieldWidth, scale, FIELD_X, FIELD_Y };
-                history.push(state);
-                if (history.length > MAX_HISTORY) history.shift();
-                updateUndoButtonState();
-            }
-            function undo() {
-                if (history.length === 0) { showModal("没有可撤销的操作", true); return; }
-                const prevState = history.pop();
-                mats = JSON.parse(JSON.stringify(prevState.mats));
-                fieldLength = prevState.fieldLength; fieldWidth = prevState.fieldWidth;
-                scale = prevState.scale; FIELD_X = prevState.FIELD_X; FIELD_Y = prevState.FIELD_Y;
-                updateMatConfig(); updateSmartAddButtonState(); updateUndoButtonState();
-                resizeCanvas(); drawCanvas();
-                document.getElementById('reset-btn').disabled = mats.length === 0;
-                document.getElementById('copy-btn').disabled = mats.length === 0;
-                document.getElementById('empty-canvas-message').style.display = mats.length === 0 ? 'flex' : 'none';
-            }
-            function updateUndoButtonState() {
-                const undoBtn = document.getElementById('undo-btn');
-                undoBtn.disabled = history.length === 0;
-                undoBtn.classList.toggle('bg-gray-200', history.length === 0);
-                undoBtn.classList.toggle('bg-gray-300', history.length > 0);
-            }
+const CFG = {
+  palette:['#3b82f6','#06b6d4','#14b8a6','#8b5cf6','#ec4899','#f59e0b','#10b981','#6366f1','#0ea5e9','#a855f7'],
+  remColor:'#d0823d', customColor:'#e11d48', selColor:'#2563eb',
+  snapM:0.12, minScale:8, maxScale:600, histLimit:60
+};
 
-            // 复制拼装图
-            function copyToClipboard() {
-                const copyBtn = document.getElementById('copy-btn');
-                const originalText = copyBtn.innerHTML;
-                canvas.toBlob(blob => {
-                    try {
-                        navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]).then(() => {
-                            copyBtn.innerHTML = '<i class="fa fa-check mr-2"></i>已复制';
-                            copyBtn.classList.add('btn-copied');
-                            setTimeout(() => { copyBtn.innerHTML = originalText; copyBtn.classList.remove('btn-copied'); }, 2000);
-                            showModal("拼装图已成功复制到剪贴板，可直接粘贴使用");
-                        }).catch(err => { console.error('复制失败:', err); showModal("复制失败，请尝试刷新页面后重试", true); });
-                    } catch (err) {
-                        const imgUrl = canvas.toDataURL('image/png');
-                        const tempLink = document.createElement('a');
-                        tempLink.href = imgUrl; tempLink.download = '地胶拼装图.png';
-                        document.body.appendChild(tempLink); tempLink.click(); document.body.removeChild(tempLink);
-                        showModal("您的浏览器不支持直接复制图片，已为您下载图片文件", true);
-                    }
-                });
-            }
+/* ============ 状态 ============ */
+const state = {
+  field:{ w:0, l:0 }, sw:1.8, mats:[], fontSize:13, selectedId:null, swapDir:false,
+  view:{ scale:40, ox:24, oy:24, rot:0 }
+};
+let history=[], future=[], drawPending=false;
 
-            // 画布基础参数
-            let CANVAS_WIDTH = 1200;
-            let CANVAS_HEIGHT = 600;
-            const MARGIN = 20;
-            const SNAP_THRESHOLD = 15;
-            let fieldLength = 0;
-            let fieldWidth = 0;
-            let scale = 40;
-            let matFontSize = 16;
-            const canvas = document.getElementById('canvas');
-            const ctx = canvas.getContext('2d');
-            let FIELD_X = MARGIN;
-            let FIELD_Y = MARGIN;
-            let mats = [];
+/* ============ 历史 ============ */
+function snapshot(){ return JSON.stringify({field:state.field,sw:state.sw,mats:state.mats,fontSize:state.fontSize,selectedId:state.selectedId,swapDir:state.swapDir,rot:state.view.rot}); }
+function pushHistory(){ history.push(snapshot()); if(history.length>CFG.histLimit) history.shift(); future=[]; updateHistoryUI(); }
+function restore(s){ const o=JSON.parse(s); state.field=o.field; state.sw=o.sw; state.mats=o.mats; state.fontSize=o.fontSize; state.selectedId=o.selectedId; state.swapDir=!!o.swapDir; state.view.rot=o.rot||0; fitView(); syncFromState(); updateAll(); }
+function undo(){ if(!history.length){toast('没有可撤销的操作',true);return;} future.push(snapshot()); restore(history.pop()); }
+function redo(){ if(!future.length) return; history.push(snapshot()); restore(future.pop()); }
+function updateHistoryUI(){ $('undo-btn').disabled=!history.length; $('redo-btn').disabled=!future.length; }
 
-            // 拖拽/Shift键/弹窗相关变量
-            let isDragging = false;
-            let draggedMatIndex = -1;
-            let offsetX, offsetY;
-            let startMatState = null;
-            let isStateSaved = false;
-            let isShiftKeyDown = false;
-            const modalMessage = document.getElementById('modal-message');
-            const modalIcon = document.getElementById('modal-icon');
-            const modalOk = document.getElementById('modal-ok');
+/* ============ 几何 ============ */
+const canvas=$('canvas'), ctx=canvas.getContext('2d');
+const cssW=()=>canvas.clientWidth, cssH=()=>canvas.clientHeight;
+function screenOf(x,y){ const v=state.view,c=Math.cos(v.rot),s=Math.sin(v.rot); return [(x*c-y*s)*v.scale+v.ox,(x*s+y*c)*v.scale+v.oy]; }
+function worldOf(px,py){ const v=state.view,c=Math.cos(-v.rot),s=Math.sin(-v.rot); const X=(px-v.ox)/v.scale,Y=(py-v.oy)/v.scale; return {x:X*c-Y*s,y:X*s+Y*c}; }
+const centerOf=m=>({x:m.x+m.w/2, y:m.y+m.h/2});
+function aabbOf(m){ const q=Math.round((((m.rot%(2*Math.PI))+2*Math.PI)%(2*Math.PI))/(Math.PI/2))%4; return (q===1||q===3)?{w:m.h,h:m.w}:{w:m.w,h:m.h}; }
+function hitMat(m,wx,wy){ const c=centerOf(m), dx=wx-c.x, dy=wy-c.y, cos=Math.cos(m.rot), sin=Math.sin(m.rot); const lx=dx*cos+dy*sin, ly=-dx*sin+dy*cos; return Math.abs(lx)<=m.w/2+.001&&Math.abs(ly)<=m.h/2+.001; }
+function topMatAt(wx,wy){ for(let i=state.mats.length-1;i>=0;i--) if(hitMat(state.mats[i],wx,wy)) return i; return -1; }
+function clampMat(m){ const a=aabbOf(m), c=centerOf(m); const cx=clamp(c.x,a.w/2,Math.max(a.w/2,state.field.l-a.w/2)); const cy=clamp(c.y,a.h/2,Math.max(a.h/2,state.field.w-a.h/2)); m.x=cx-m.w/2; m.y=cy-m.h/2; }
+function snapMat(m){ const a=aabbOf(m); const left=m.x+(m.w-a.w)/2, top=m.y+(m.h-a.h)/2; const s=CFG.snapM; const near=(v,t)=>Math.abs(v-t)<s; const snaps=[0,state.field.l-a.w]; const snapY=[0,state.field.w-a.h]; let nx=left, ny=top; snaps.forEach(t=>{if(near(left,t))nx=t;}); snapY.forEach(t=>{if(near(top,t))ny=t;}); m.x=nx-(m.w-a.w)/2; m.y=ny-(m.h-a.h)/2; }
+function makeMat(x,y,w,h,color,kind,label){ return {id:uid(),x,y,w,h,rot:0,color,kind,label:label||''}; }
 
-            // 初始化事件监听
-            function initEvents() {
-                // 按钮事件
-                document.getElementById('undo-btn').addEventListener('click', undo);
-                document.getElementById('generate-btn').addEventListener('click', () => { saveState(); generateMats(); });
-                document.getElementById('reset-btn').addEventListener('click', () => { saveState(); reset(); });
-                document.getElementById('copy-btn').addEventListener('click', copyToClipboard);
-                document.getElementById('smart-add-btn').addEventListener('click', () => { saveState(); smartAddMats(); });
-                modalOk.addEventListener('click', hideModal);
-                messageModal.addEventListener('click', (e) => { if (e.target === messageModal) hideModal(); });
-                // 分段弹窗事件
-                segmentConfirm.addEventListener('click', confirmSegmentFill);
-                segmentCancel.addEventListener('click', hideSegmentModal);
-                segmentModal.addEventListener('click', (e) => { if (e.target === segmentModal) hideSegmentModal(); });
+/* ============ 视图 ============ */
+function fitView(){ const rot=state.view.rot||0; if(!state.field.l||!state.field.w){state.view={scale:40,ox:24,oy:24,rot};return;} const pad=36; const dw=rot?state.field.w:state.field.l, dh=rot?state.field.l:state.field.w; const s=Math.min((cssW()-2*pad)/dw,(cssH()-2*pad)/dh); state.view.scale=clamp(s,CFG.minScale,CFG.maxScale); const c=Math.cos(rot),sn=Math.sin(rot); state.view.ox=cssW()/2-(state.field.l/2*c-state.field.w/2*sn)*state.view.scale; state.view.oy=cssH()/2-(state.field.l/2*sn+state.field.w/2*c)*state.view.scale; }
+function zoomAt(px,py,factor){ const w=worldOf(px,py); state.view.scale=clamp(state.view.scale*factor,CFG.minScale,CFG.maxScale); const c=Math.cos(state.view.rot),s=Math.sin(state.view.rot); state.view.ox=px-(w.x*c-w.y*s)*state.view.scale; state.view.oy=py-(w.x*s+w.y*c)*state.view.scale; updateZoomLabel(); scheduleDraw(); }
+function resizeCanvas(){ const dpr=window.devicePixelRatio||1; canvas.width=Math.round(cssW()*dpr); canvas.height=Math.round(cssH()*dpr); ctx.setTransform(dpr,0,0,dpr,0,0); scheduleDraw(); }
+function updateZoomLabel(){ $('zoom-label').textContent=Math.round(state.view.scale)+' px/m'; }
 
-                // 画布鼠标事件
-                canvas.addEventListener('mousedown', handleMouseDown);
-                canvas.addEventListener('mousemove', handleMouseMove);
-                canvas.addEventListener('mouseup', handleMouseUp);
-                canvas.addEventListener('mouseleave', handleMouseUp);
-                canvas.addEventListener('contextmenu', (e) => { e.preventDefault(); if (draggedMatIndex >= 0) { saveState(); rotateMat(draggedMatIndex); } });
+/* ============ 绘制 ============ */
+function scheduleDraw(){ if(drawPending) return; drawPending=true; requestAnimationFrame(()=>{drawPending=false;draw();}); }
+function draw(){
+  ctx.setTransform(window.devicePixelRatio||1,0,0,window.devicePixelRatio||1,0,0);
+  ctx.clearRect(0,0,cssW(),cssH()); ctx.fillStyle='#ffffff'; ctx.fillRect(0,0,cssW(),cssH());
+  const {w:fw,l:fl}=state.field; if(fl<=0||fw<=0) return;
+  const [fcx,fcy]=screenOf(fl/2,fw/2), pw=fl*state.view.scale, ph=fw*state.view.scale;
+  const rot=state.view.rot||0;
+  const n=Math.floor(fw/state.sw), rem=r2(fw-n*state.sw);
+  const hasFill=state.mats.some(m=>m.kind!=='standard');
+  // 场地阴影与边界（随视图旋转）
+  ctx.save(); ctx.translate(fcx,fcy); ctx.rotate(rot);
+  ctx.save(); ctx.shadowColor='rgba(15,23,42,.12)';ctx.shadowBlur=18;ctx.shadowOffsetY=3;ctx.fillStyle='#f8fafc';ctx.fillRect(-pw/2,-ph/2,pw,ph);ctx.restore();
+  ctx.restore();
+  // 余数提示区底色（随视图旋转，文字最后画避免被地胶盖住）
+  if(rem>0.005&&!hasFill){ const [rcx,rcy]=screenOf(fl/2,n*state.sw+rem/2), rh=rem*state.view.scale;
+    ctx.save();ctx.translate(rcx,rcy);ctx.rotate(rot);
+    ctx.fillStyle='rgba(225,29,72,.09)';ctx.fillRect(-pw/2,-rh/2,pw,rh);
+    ctx.strokeStyle='rgba(225,29,72,.5)';ctx.strokeRect(-pw/2,-rh/2,pw,rh);ctx.restore();
+  }
+  // 地胶
+  state.mats.forEach(m=>drawMat(m));
+  // 场地外框画实线，覆盖地胶贴边的虚线（只有内部分割线是虚线）
+  ctx.save(); ctx.translate(fcx,fcy); ctx.rotate(rot);
+  ctx.strokeStyle='#334155';ctx.lineWidth=2;ctx.strokeRect(-pw/2,-ph/2,pw,ph);ctx.restore();
+  // 标注文字最后绘制，避免被地胶色块盖住
+  // 场地尺寸固定在场地包围盒正上方（屏幕坐标，不受旋转影响）
+  const screenHalfH=(rot?fl:fw)*state.view.scale/2;
+  ctx.fillStyle='#334155';ctx.font='bold 13px Inter, sans-serif';ctx.textAlign='center';ctx.textBaseline='bottom';
+  ctx.fillText(`场地 ${fmt(fw)}m（宽）× ${fmt(fl)}m（长）`,fcx,fcy-screenHalfH-12);
+  // 余数提示文字
+  if(rem>0.005&&!hasFill){ const [tx,ty]=screenOf(fl/2,n*state.sw+rem/2);
+    ctx.fillStyle='rgba(225,29,72,.85)';ctx.font='12px Inter, sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(`余数区域 ${fmt(rem)}m，需要补料`,tx,ty);
+  }
+  // 选中框
+  const sel=state.mats.find(m=>m.id===state.selectedId); if(sel) drawSelection(sel);
+}
+function drawMat(m,g=ctx,view=state.view,fontSize=state.fontSize){
+  const c=centerOf(m), cv=Math.cos(view.rot||0), sv=Math.sin(view.rot||0);
+  const sx=(c.x*cv-c.y*sv)*view.scale+view.ox, sy=(c.x*sv+c.y*cv)*view.scale+view.oy;
+  const w=m.w*view.scale, h=m.h*view.scale;
+  const total=(view.rot||0)+m.rot;
+  g.save(); g.translate(sx,sy); g.rotate(total);
+  g.fillStyle=m.color; g.fillRect(-w/2,-h/2,w,h);
+  // 地胶之间的分界线用虚线，线宽/虚线随比例尺缩放（高清导出不发虚）
+  const lw=clamp(view.scale*0.035,1.2,6), d1=clamp(view.scale*0.14,5,20), d2=clamp(view.scale*0.09,3,13);
+  g.strokeStyle='rgba(15,23,42,.6)';g.lineWidth=lw;g.setLineDash([d1,d2]);g.strokeRect(-w/2,-h/2,w,h);g.setLineDash([]);
+  // 文字随旋转，但避免倒置
+  let a=((total%(2*Math.PI))+2*Math.PI)%(2*Math.PI);
+  const flip=(a>Math.PI/2&&a<Math.PI*1.5);
+  g.rotate(flip?Math.PI:0);
+  const label=`${fmt(m.h)}米×${fmt(m.w)}米`;
+  // 字号按块高适度缩小，但设下限保证小条（如组合余数右侧两条）清晰可读
+  let fs=Math.min(fontSize, Math.max(h*0.55, fontSize*0.8));
+  g.font=`bold ${fs}px Inter, sans-serif`;
+  let tw=g.measureText(label).width;
+  const maxW=w-view.scale*0.2;
+  if(tw>maxW&&fs>8){ fs=Math.max(8, fs*maxW/tw); g.font=`bold ${fs}px Inter, sans-serif`; tw=g.measureText(label).width; }
+  g.fillStyle='#0f172a';g.textAlign='center';g.textBaseline='middle';
+  if(w>=30&&h>=10&&fs>=8&&tw<=maxW+2) g.fillText(label,0,0);
+  g.restore();
+}
+function drawSelection(m){
+  const c=centerOf(m), [sx,sy]=screenOf(c.x,c.y); const w=m.w*state.view.scale, h=m.h*state.view.scale;
+  ctx.save();ctx.translate(sx,sy);ctx.rotate(state.view.rot+m.rot);
+  ctx.strokeStyle=CFG.selColor;ctx.lineWidth=2.5;ctx.strokeRect(-w/2,-h/2,w,h);
+  ctx.fillStyle=CFG.selColor; [[-w/2,-h/2],[w/2,-h/2],[w/2,h/2],[-w/2,h/2]].forEach(([x,y])=>{ctx.beginPath();ctx.arc(x,y,4,0,Math.PI*2);ctx.fill();});
+  ctx.restore();
+}
 
-                // 输入框/单选框事件
-                document.getElementById('field-length').addEventListener('input', updateFieldDimensions);
-                document.getElementById('field-width').addEventListener('input', updateFieldDimensions);
-                document.querySelectorAll('input[name="standard-mat-width"]').forEach(radio => radio.addEventListener('change', updateSmartAddButtonState));
-                document.addEventListener('click', (e) => { if (e.target.classList.contains('add-mat-btn')) { saveState(); addCustomMat(); } });
+/* ============ 生成与填充 ============ */
+function readField(){ return {w:parseFloat($('field-w').value), l:parseFloat($('field-l').value)}; }
+function validField(f){ return isFinite(f.w)&&isFinite(f.l)&&f.w>0&&f.l>0; }
+function effectiveField(f){ return state.swapDir?{w:f.l,l:f.w}:{w:f.w,l:f.l}; }
+function generate(){
+  const f=readField(); if(!validField(f)){toast('请输入有效的场地宽度和长度',true);return;}
+  pushHistory();
+  const eff=effectiveField(f);
+  state.field={w:r2(eff.w),l:r2(eff.l)}; state.sw=parseFloat(document.querySelector('input[name=sw]:checked').value);
+  state.mats=[]; state.selectedId=null;
+  const n=Math.floor(state.field.w/state.sw);
+  for(let i=0;i<n;i++) state.mats.push(makeMat(0,r2(i*state.sw),state.field.l,state.sw,CFG.palette[i%CFG.palette.length],'standard'));
+  fitView(); updateZoomLabel(); updateAll();
+  toast(n?`已生成 ${n} 条 ${state.sw}m 宽标准地胶${r2(state.field.w-n*state.sw)>0?'，请填充余数区域':''}`:'场地宽度小于标准地胶宽度，请手动补料');
+}
+function clearFill(){ state.mats=state.mats.filter(m=>m.kind==='standard'||m.kind==='custom'); }
+function remInfo(){ const n=Math.floor(state.field.w/state.sw); return {n, rem:r2(state.field.w-n*state.sw), baseY:r2(n*state.sw)}; }
+function smartFill(){
+  if(!validField(state.field)){toast('请先生成地胶',true);return;}
+  const {rem,baseY}=remInfo();
+  if(rem<=0.005){toast('场地宽度刚好铺满，无需补料');return;}
+  const ratio=rem/state.sw;
+  if(ratio<0.22){ showSegment(rem); return; }
+  pushHistory(); clearFill();
+  let desc='';
+  if(ratio<=0.5){ const count=Math.max(2,Math.floor(state.sw/rem)); fillEqual(count,rem,baseY); desc=`已等分为 ${count} 条 ${fmt(rem)}×${fmt(state.field.l/count)} 米`; }
+  else if(ratio<=2/3+1e-6){ const L=state.field.l; const left=r2(L*2/3), right=r2(L/3), halfW=r2(rem/2);
+    const a=makeMat(0,baseY,left,rem,CFG.remColor,'remainder');
+    const b=makeMat(left,baseY,right,halfW,CFG.remColor,'remainder');
+    const c=makeMat(left,r2(baseY+halfW),right,halfW,CFG.remColor,'remainder');
+    b.derived=true; c.derived=true; // 右侧两块可从左侧整条裁出，不单独计料
+    state.mats.push(a,b,c);
+    desc=`组合填充：左 1 条 ${fmt(rem)}×${fmt(left)}，右 2 条 ${fmt(halfW)}×${fmt(right)} 米（右侧可由左侧裁出，不单独计料）`;
+  }
+  else{ const m=makeMat(0,baseY,state.field.l,rem,CFG.remColor,'remainder'); m.whole=true; state.mats.push(m); desc=`已生成 1 条 ${fmt(rem)}×${fmt(state.field.l)} 米（整条直接铺，按标准条计价）`; }
+  state.selectedId=null; updateAll(); toast(desc);
+}
+function fillEqual(count,width,baseY){ const len=r2(state.field.l/count); for(let i=0;i<count;i++) state.mats.push(makeMat(r2(i*len),baseY,len,width,CFG.remColor,'remainder')); }
+function confirmSegment(){
+  const count=parseInt($('seg-count').value,10);
+  if(!Number.isInteger(count)||count<1){toast('请输入有效的正整数段数',true);return;}
+  pushHistory(); clearFill(); const {rem,baseY}=remInfo(); fillEqual(count,rem,baseY); state.selectedId=null;
+  $('seg-modal').classList.add('hidden'); updateAll(); toast(`已等分为 ${count} 条 ${fmt(rem)}×${fmt(state.field.l/count)} 米`);
+}
+function addCustom(){
+  const w=parseFloat($('custom-w').value), l=parseFloat($('custom-l').value);
+  if(!isFinite(w)||!isFinite(l)||w<=0||l<=0){toast('请输入有效的宽度和长度',true);return;}
+  pushHistory(); const {baseY}=remInfo(); const x=state.mats.filter(m=>m.kind==='custom').reduce((s,m)=>s+m.w,0);
+  if(x+l>state.field.l+0.01){toast('超出场地长度，无法继续添加',true);history.pop();updateHistoryUI();return;}
+  state.mats.push(makeMat(r2(x),baseY,l,w,CFG.customColor,'custom')); state.selectedId=null;
+  $('custom-w').value='';$('custom-l').value='';updateAll();toast(`已添加 ${fmt(w)}×${fmt(l)} 米补料`);
+}
+function rotateSelected(m){ pushHistory(); m.rot=(m.rot+Math.PI/2)%(2*Math.PI); clampMat(m); updateAll(); }
+function deleteSelected(){ if(!state.selectedId)return; pushHistory(); state.mats=state.mats.filter(m=>m.id!==state.selectedId); state.selectedId=null; updateAll(); }
 
-                // 窗口大小/Shift键/文字大小调整
-                window.addEventListener('resize', resizeCanvas);
-                document.addEventListener('keydown', (e) => { if (e.key === 'Shift') isShiftKeyDown = true; });
-                document.addEventListener('keyup', (e) => { if (e.key === 'Shift') isShiftKeyDown = false; });
-                const fontSizeSlider = document.getElementById('font-size-slider');
-                const decreaseBtn = document.getElementById('decrease-font-size');
-                const increaseBtn = document.getElementById('increase-font-size');
-                const fontSizeValue = document.getElementById('font-size-value');
-                fontSizeSlider.addEventListener('input', () => { saveState(); matFontSize = parseInt(this.value); fontSizeValue.textContent = `${matFontSize}px`; drawCanvas(); });
-                decreaseBtn.addEventListener('click', () => { if (matFontSize > 8) { saveState(); matFontSize -= 1; fontSizeSlider.value = matFontSize; fontSizeValue.textContent = `${matFontSize}px`; drawCanvas(); } });
-                increaseBtn.addEventListener('click', () => { saveState(); matFontSize += 1; fontSizeSlider.value = matFontSize; fontSizeValue.textContent = `${matFontSize}px`; drawCanvas(); });
-            }
+/* ============ 统计与清单 ============ */
+/* 用料统计统一由 buildQuotation 生成，保证清单与报价文案口径一致 */
+const kindName={standard:'标准',remainder:'余数补料',custom:'手动补料'};
+/* 对客户报价：按整卷（标准幅宽）消耗换算；整条余数直接合并，需裁切才加 0.1m 并取一位小数 */
+const qf=n=>Number(n.toFixed(2)).toString();
+const r1=n=>Math.round(n*10)/10; // 采购长度只能到小数点后一位
+function buildQuotation(){
+  if(!state.mats.length) return {text:'请先生成地胶',total:0,lines:[]};
+  const lines=[];
+  const byStd={};
+  // 整条余数与标准条同长同宽计价，直接合并，不加裁剪余量
+  state.mats.filter(m=>(m.kind==='standard'||m.whole)&&!m.derived).forEach(m=>{const k=r2(m.w);byStd[k]=(byStd[k]||0)+1;});
+  Object.keys(byStd).forEach(k=>lines.push({len:Number(k),count:byStd[k],kind:'standard'}));
+  const byLen={};
+  state.mats.filter(m=>m.kind!=='standard'&&!m.derived&&!m.whole).forEach(m=>{
+    const k=r2(m.w); if(!byLen[k])byLen[k]={len:Number(k),w:0,kind:m.kind}; byLen[k].w+=m.h;
+  });
+  Object.values(byLen).forEach(g=>{
+    const rolls=Math.max(1,Math.ceil((g.w-1e-6)/state.sw));
+    lines.push({len:r1(g.len+0.1),count:rolls,kind:g.kind});
+  });
+  const total=r2(lines.reduce((s,l)=>s+l.len*l.count*state.sw,0));
+  const detail=lines.map(l=>`${qf(l.len)}米长*${qf(state.sw)}米宽*${l.count}条`).join('，');
+  const text=`您这个场地需要用：${detail}，合计${qf(total)}平`;
+  return {text,total,lines};
+}
+function renderQuote(){ $('quote-text').textContent=buildQuotation().text; }
+function fallbackCopy(text){
+  const ta=document.createElement('textarea');ta.value=text;ta.style.position='fixed';ta.style.opacity='0';document.body.appendChild(ta);ta.select();
+  try{document.execCommand('copy');toast('报价文案已复制');}catch(e){toast('复制失败，请手动选择文本',true);}
+  document.body.removeChild(ta);
+}
+function copyQuote(){
+  if(!state.mats.length){toast('请先生成地胶',true);return;}
+  const text=buildQuotation().text;
+  if(navigator.clipboard&&navigator.clipboard.writeText) navigator.clipboard.writeText(text).catch(()=>fallbackCopy(text));
+  else fallbackCopy(text);
+  toast('报价文案已复制');
+}
+function renderStats(){
+  const q=buildQuotation(), has=q.lines.length>0;
+  $('bom-count').textContent=has?`共 ${q.lines.length} 种规格`:'未生成';
+  if(!has){ $('bom-body').innerHTML='<tr><td colspan="4" class="text-center text-slate-300 py-6">暂无数据</td></tr>'; return; }
+  const totalCount=q.lines.reduce((s,l)=>s+l.count,0);
+  $('bom-body').innerHTML=q.lines.map(l=>`<tr class="border-t border-slate-100"><td class="py-1.5 ${l.kind==='standard'?'text-blue-600':l.kind==='remainder'?'text-orange-600':'text-rose-600'}">${kindName[l.kind]}</td><td>${qf(state.sw)}*${qf(l.len)}</td><td class="text-right">${l.count}</td><td class="text-right">${qf(r2(l.len*l.count*state.sw))}</td></tr>`).join('')+`<tr class="border-t-2 border-slate-200 font-bold"><td class="py-1.5" colspan="2">合计</td><td class="text-right">${totalCount}</td><td class="text-right">${qf(q.total)}</td></tr>`;
+}
+/* 纯拼接图（无下料明细）：上标题+横版拼接图，紧凑无多余留白 */
+function buildPlainCanvas(){
+  const {w:fw,l:fl}=state.field;
+  const ppm=clamp(2600/Math.max(fl,fw),170,420);
+  const pad=Math.round(ppm*0.75), titleH=Math.round(ppm*0.62), subH=Math.round(ppm*0.42), gap=Math.round(ppm*0.3);
+  const imgW=Math.ceil(fl*ppm), imgH=Math.ceil(fw*ppm);
+  const W=pad*2+imgW, H=pad+titleH+subH+gap+imgH+pad;
+  const c=document.createElement('canvas'); c.width=W; c.height=H;
+  const g=c.getContext('2d');
+  g.fillStyle='#ffffff'; g.fillRect(0,0,W,H);
+  g.textAlign='left'; g.textBaseline='middle'; g.fillStyle='#0f172a';
+  g.font=`bold ${Math.round(ppm*0.5)}px Inter, Microsoft YaHei, sans-serif`;
+  g.fillText('地胶拼接示意', pad, pad+titleH/2);
+  g.fillStyle='#94a3b8'; g.font=`${Math.round(ppm*0.34)}px Inter, Microsoft YaHei, sans-serif`;
+  g.fillText(`场地 ${fmt(fw)}米（宽）× ${fmt(fl)}米（长）`, pad, pad+titleH+subH/2);
+  const view={scale:ppm,ox:pad,oy:pad+titleH+subH+gap,rot:0};
+  g.fillStyle='#f8fafc'; g.fillRect(view.ox,view.oy,imgW,imgH);
+  const fs=clamp(ppm*0.42,34,120);
+  state.mats.forEach(m=>drawMat(m,g,view,fs));
+  g.strokeStyle='#475569'; g.lineWidth=clamp(ppm*0.11,3,14); g.strokeRect(view.ox,view.oy,imgW,imgH);
+  return c;
+}
+/* 导出专用高清排版（方案二·上下布局）：上标题+横版拼接图，下横向报价条；金色合计，圆角卡片 */
+function buildExportCanvas(){
+  const {w:fw,l:fl}=state.field;
+  const q=buildQuotation();
+  // 通用圆角路径；roundTop 仅上方圆角（用于贴合卡片顶部的表头）
+  const roundPath=(x,y,w,h,r)=>{ r=Math.min(r,w/2,h/2); g.beginPath(); g.moveTo(x+r,y); g.arcTo(x+w,y,x+w,y+h,r); g.arcTo(x+w,y+h,x,y+h,r); g.arcTo(x,y+h,x,y,r); g.arcTo(x,y,x+w,y,r); g.closePath(); };
+  const roundTop=(x,y,w,h,r)=>{ r=Math.min(r,w/2,h/2); g.beginPath(); g.moveTo(x,y+h); g.lineTo(x,y+r); g.arcTo(x,y,x+r,y,r); g.lineTo(x+w-r,y); g.arcTo(x+w,y,x+w,y+r,r); g.lineTo(x+w,y+h); g.closePath(); };
+  // 长边约 2800px 高清
+  const ppm=clamp(2800/Math.max(fl,fw),170,420);
+  const outer=Math.round(ppm*0.7), cpad=Math.round(ppm*0.95);
+  const imgW=Math.ceil(fl*ppm), imgH=Math.ceil(fw*ppm); // 横版：长=横向，宽=纵向
+  const headerH=Math.round(ppm*1.35);                   // 表头高度
+  const gapTop=Math.round(ppm*0.5), gapQ=Math.round(ppm*0.55);
+  const infoLines=q.lines.map(l=>`${qf(l.len)}米长*${qf(state.sw)}米宽*${l.count}条`);
+  const fLabel=Math.round(ppm*0.36), fDetail=Math.round(ppm*0.44), fBig=Math.round(ppm*1.05);
+  const rowQ=Math.round(ppm*0.62);
+  const padQ=Math.round(ppm*0.7);
+  // 报价条高度同时满足：左侧标题+明细行、右侧标签+间隙+大数字，紧凑但不让标签与数字挤在一起
+  const quoteH=Math.max(
+    Math.round(padQ*2+fLabel+rowQ*infoLines.length+ppm*0.25),
+    Math.round(padQ*2+fLabel+ppm*0.3+fBig),
+    Math.round(ppm*2.2));
+  const cardW=cpad*2+imgW;
+  const cardH=headerH+gapTop+imgH+gapQ+quoteH+cpad;
+  const W=outer*2+cardW, H=outer*2+cardH;
+  const c=document.createElement('canvas'); c.width=W; c.height=H;
+  const g=c.getContext('2d');
+  g.fillStyle='#ffffff'; g.fillRect(0,0,W,H);
 
-            // 更新智能添加按钮状态
-            function updateSmartAddButtonState() {
-                const standardMatWidth = getStandardMatWidth();
-                const smartAddBtn = document.getElementById('smart-add-btn');
-                smartAddBtn.disabled = standardMatWidth !== 1.8 || mats.length === 0;
-            }
+  // 卡片：圆角矩形 + 浅灰描边
+  roundPath(outer,outer,cardW,cardH,Math.round(ppm*0.85));
+  g.fillStyle='#ffffff'; g.fill();
+  g.strokeStyle='#dfe6ee'; g.lineWidth=Math.max(2,Math.round(ppm*0.045)); g.stroke();
 
-            // 通用弹窗显示/隐藏
-            function showModal(message, isWarning = false) {
-                if (!message || message.trim() === '') return;
-                modalMessage.textContent = message;
-                modalIcon.className = isWarning ? "fa fa-exclamation-triangle text-3xl text-orange-500 mb-2" : "fa fa-info-circle text-3xl text-primary mb-2";
-                messageModal.style.display = 'flex';
-                document.body.style.overflow = 'hidden';
-            }
-            function hideModal() {
-                messageModal.style.display = 'none';
-                document.body.style.overflow = '';
-            }
+  // 表头：浅蓝灰底（不刺眼的浅色，非纯黑），深色文字，顶部圆角贴合卡片
+  roundTop(outer,outer,cardW,headerH,Math.round(ppm*0.85));
+  const hg=g.createLinearGradient(outer,outer,outer,outer+headerH);
+  hg.addColorStop(0,'#f1f5f9'); hg.addColorStop(1,'#e8eef5');
+  g.fillStyle=hg; g.fill();
+  g.textBaseline='middle';
+  g.fillStyle='#1e293b'; g.font=`bold ${Math.round(ppm*0.62)}px Inter, Microsoft YaHei, sans-serif`;
+  g.textAlign='left'; g.fillText('地胶拼接示意', outer+cpad, outer+headerH/2);
+  g.fillStyle='#7c8a9a'; g.font=`${Math.round(ppm*0.4)}px Inter, Microsoft YaHei, sans-serif`;
+  g.textAlign='right'; g.fillText(`场地 ${fmt(fw)}米（宽）× ${fmt(fl)}米（长）`, outer+cardW-cpad, outer+headerH/2);
 
-            // 新增：分段填充弹窗显示/隐藏
-            function showSegmentModal(remainder) {
-                currentRemainder = remainder;
-                segmentRemainder.textContent = remainder.toFixed(2);
-                segmentCount.value = '';
-                segmentCount.focus();
-                segmentModal.style.display = 'flex';
-                document.body.style.overflow = 'hidden';
-            }
-            function hideSegmentModal() {
-                segmentModal.style.display = 'none';
-                document.body.style.overflow = '';
-                currentRemainder = 0;
-            }
+  // 横版拼接图
+  const imgX=outer+cpad, imgY=outer+headerH+gapTop;
+  const view={scale:ppm,ox:imgX,oy:imgY,rot:0};
+  g.fillStyle='#f8fafc'; g.fillRect(view.ox,view.oy,imgW,imgH);
+  const fs=clamp(ppm*0.42,34,120);
+  state.mats.forEach(m=>drawMat(m,g,view,fs));
+  g.strokeStyle='#475569'; g.lineWidth=clamp(ppm*0.11,3,14); g.strokeRect(view.ox,view.oy,imgW,imgH);
 
-            // 新增：分段填充确认逻辑
-            function confirmSegmentFill() {
-                const count = parseInt(segmentCount.value);
-                // 校验输入：必须是正整数
-                if (isNaN(count) || count < 1 || !Number.isInteger(count)) {
-                    showModal("请输入有效的正整数段数（例如：4、5、6）", true);
-                    return;
-                }
-                // 计算单条地胶长度：场地长 / 输入段数
-                const singleLength = precisionFix(fieldLength / count);
-                // 执行填充
-                addSmartMats(count, currentRemainder, singleLength);
-                // 提示信息
-                const messageEl = document.getElementById('smart-add-message');
-                const originalText = messageEl.textContent;
-                messageEl.textContent = `已自动生成${count}条 ${currentRemainder.toFixed(2)}米×${singleLength.toFixed(2)}米的地胶`;
-                messageEl.classList.remove('text-orange-500', 'text-blue-500');
-                messageEl.classList.add('text-green-500');
-                setTimeout(() => {
-                    messageEl.textContent = originalText;
-                    messageEl.classList.remove('text-green-500');
-                    messageEl.classList.add('text-orange-500');
-                }, 5000);
-                // 隐藏分段弹窗
-                hideSegmentModal();
-            }
+  // 底部横向报价条：左明细、右金色合计，紧贴拼接图
+  const qx=imgX, qy=imgY+imgH+gapQ;
+  g.fillStyle='#f8fafc'; roundPath(qx,qy,imgW,quoteH,Math.round(ppm*0.35)); g.fill();
+  g.strokeStyle='#eef2f7'; g.lineWidth=Math.max(1,Math.round(ppm*0.02)); g.stroke();
+  const leftW=Math.round(imgW*0.62);
+  g.textAlign='left'; g.textBaseline='middle';
+  g.fillStyle='#94a3b8'; g.font=`${fLabel}px Inter, Microsoft YaHei, sans-serif`;
+  g.fillText('用料明细', qx+padQ, qy+padQ+fLabel/2);
+  g.fillStyle='#334155'; g.font=`${fDetail}px Inter, Microsoft YaHei, sans-serif`;
+  infoLines.forEach((line,i)=>{ g.fillText(line, qx+padQ, qy+padQ+fLabel+Math.round(ppm*0.28)+i*rowQ+fDetail/2); });
+  // 竖分隔线
+  const divX=qx+leftW;
+  g.strokeStyle='#e2e8f0'; g.lineWidth=Math.max(1,Math.round(ppm*0.02));
+  g.beginPath(); g.moveTo(divX,qy+padQ); g.lineTo(divX,qy+quoteH-padQ); g.stroke();
+  // 右侧合计：标签 + 金色大数字（与"平"同字号）
+  const rx=divX+padQ;
+  const labelY=qy+padQ+fLabel/2;                       // 标签贴报价条顶部
+  const numY=qy+quoteH-padQ-fBig*0.36;                 // 数字贴报价条底部
+  g.fillStyle='#64748b'; g.font=`${fLabel}px Inter, Microsoft YaHei, sans-serif`;
+  g.fillText('合计用料', rx, labelY);
+  g.fillStyle='#c08a1e'; g.font=`bold ${fBig}px Inter, Microsoft YaHei, sans-serif`;
+  g.fillText(qf(q.total)+'平', rx, numY);
+  return c;
+}
+function copyPNG(builder=buildExportCanvas,okMsg='拼装图已复制，可直接粘贴'){
+  if(!state.mats.length){toast('请先生成地胶',true);return;}
+  builder().toBlob(blob=>{ if(!blob){toast('导出失败',true);return;}
+    if(navigator.clipboard&&window.ClipboardItem){ navigator.clipboard.write([new ClipboardItem({'image/png':blob})]).then(()=>toast(okMsg)).catch(()=>downloadBlob(blob)); }
+    else downloadBlob(blob);
+  },'image/png');
+}
+function downloadBlob(blob){ const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='地胶拼装图.png';a.click();URL.revokeObjectURL(url);toast('已下载拼装图'); }
 
-            // 画布大小调整/场地尺寸更新/缩放比例计算
-            function resizeCanvas() {
-                const container = document.getElementById('canvas-container');
-                CANVAS_WIDTH = container.clientWidth;
-                if (fieldLength > 0 && fieldWidth > 0) {
-                    calculateScale();
-                    CANVAS_HEIGHT = fieldWidth * scale + 2 * MARGIN + 100;
-                } else {
-                    CANVAS_HEIGHT = 400;
-                }
-                canvas.width = CANVAS_WIDTH;
-                canvas.height = CANVAS_HEIGHT;
-                if (fieldLength > 0 && fieldWidth > 0) drawCanvas();
-            }
-            function updateFieldDimensions() {
-                const length = document.getElementById('field-length').value;
-                const width = document.getElementById('field-width').value;
-                const fieldDimensionsEl = document.getElementById('field-dimensions');
-                if (fieldDimensionsEl) {
-                    fieldDimensionsEl.textContent = length && width ? `${parseFloat(width).toFixed(1)}米 × ${parseFloat(length).toFixed(1)}米` : "未设置";
-                }
-            }
-            function calculateScale() {
-                const availableWidth = CANVAS_WIDTH - 2 * MARGIN;
-                scale = availableWidth / fieldLength;
-                FIELD_X = MARGIN;
-                FIELD_Y = (CANVAS_HEIGHT - fieldWidth * scale) / 2;
-            }
+/* ============ UI 同步 ============ */
+function syncFromState(){ document.querySelectorAll('input[name=sw]').forEach(r=>r.checked=parseFloat(r.value)===state.sw); $('font-slider').value=state.fontSize; $('font-label').textContent=state.fontSize+'px'; }
+function updateAll(){
+  const has=state.mats.length>0;
+  $('empty').style.display=has?'none':'flex';
+  $('reset-btn').disabled=!has; $('copy-btn').disabled=!has; $('copy-plain-btn').disabled=!has;
+  $('smart-btn').disabled=!has; $('custom-btn').disabled=!has;
+  $('rotate-btn').disabled=!state.selectedId; $('delete-btn').disabled=!state.selectedId;
+  const sel=state.mats.find(m=>m.id===state.selectedId);
+  $('sel-panel').classList.toggle('hidden',!sel);
+  if(sel){
+    $('sel-info').innerHTML=`<div>${kindName[sel.kind]} · ${Math.round(sel.rot*180/Math.PI)%360}°</div><div>宽×长：${fmt(sel.h)} × ${fmt(sel.w)} 米</div><div>面积：${fmt(sel.w*sel.h)} ㎡</div>`; }
+  const {rem}=remInfo();
+  $('smart-msg').textContent=has?(rem<=0.005?'场地已铺满，无需补料':`检测到余数宽度 ${fmt(rem)} 米`):'请先生成地胶';
+  $('dir-normal').classList.toggle('active',!state.swapDir);
+  $('dir-swap').classList.toggle('active',state.swapDir);
+  $('view-h').classList.toggle('active',!state.view.rot);
+  $('view-v').classList.toggle('active',!!state.view.rot);
+  const f=readField();
+  $('dir-hint').textContent=validField(f)
+    ? (f.l<f.w ? '提示：这条边较短，建议选「以长度排布」+「竖向预览」，地胶沿长边铺设可减少接头。'
+              : '提示：当前排布即为省料方案；想竖着看图请点「竖向预览」。')
+    : '';
+  renderStats(); renderQuote(); updateHistoryUI(); updateZoomLabel(); scheduleDraw();
+}
+function toast(msg,warn=false){ /* 已取消黑色文字提示，保留空函数以兼容所有调用点 */ }
+function showSegment(rem){ $('seg-rem').textContent=fmt(rem); $('seg-count').value=''; $('seg-modal').classList.remove('hidden'); setTimeout(()=>$('seg-count').focus(),50); }
+function reset(){ if(!state.mats.length)return; pushHistory(); state.mats=[];state.selectedId=null;state.field={w:0,l:0}; $('field-w').value='';$('field-l').value='';fitView();updateAll();toast('已重置'); }
 
-            // 获取标准地胶宽度/添加自定义地胶
-            function getStandardMatWidth() {
-                return parseFloat(document.querySelector('input[name="standard-mat-width"]:checked').value);
-            }
-            function addCustomMat() {
-                const widthInputs = document.querySelectorAll('.custom-mat-width');
-                const lengthInputs = document.querySelectorAll('.custom-mat-length');
-                const customMats = [];
-                widthInputs.forEach((widthInput, index) => {
-                    const width = parseFloat(widthInput.value);
-                    const length = parseFloat(lengthInputs[index].value);
-                    if (!isNaN(width) && !isNaN(length) && width > 0 && length > 0) customMats.push({ width, height: length });
-                });
-                if (customMats.length === 0) {
-                    const messageEl = document.getElementById('smart-add-message');
-                    const originalText = messageEl.textContent;
-                    messageEl.textContent = "请输入有效的自定义地胶尺寸！";
-                    messageEl.classList.remove('text-orange-500'); messageEl.classList.add('text-red-500');
-                    setTimeout(() => { messageEl.textContent = originalText; messageEl.classList.remove('text-red-500'); messageEl.classList.add('text-orange-500'); }, 3000);
-                    return;
-                }
-                calculateScale();
-                let currentY = FIELD_Y;
-                if (mats.length > 0) currentY = mats[mats.length - 1].y + mats[mats.length - 1].width * scale + 5;
-                customMats.forEach((mat) => {
-                    mats.push({ x: FIELD_X, y: currentY, width: mat.width, height: mat.height, color: REMAINDER_MAT_COLOR, rotation: 0, isStandard: false });
-                    currentY += mat.width * scale + 5;
-                });
-                resizeCanvas();
-                updateMatConfig();
-                document.getElementById('reset-btn').disabled = false;
-                document.getElementById('copy-btn').disabled = false;
-                updateSmartAddButtonState();
-                drawCanvas();
-            }
+/* ============ 交互 ============ */
+let drag=null, pointers=new Map(), pinch=null;
+function pointerPos(e){ const r=canvas.getBoundingClientRect(); return {x:e.clientX-r.left,y:e.clientY-r.top}; }
+function bindEvents(){
+  $('generate-btn').onclick=generate; $('reset-btn').onclick=reset;
+  $('smart-btn').onclick=smartFill; $('custom-btn').onclick=addCustom;
+  $('seg-cancel').onclick=()=>$('seg-modal').classList.add('hidden');
+  $('seg-ok').onclick=confirmSegment;
+  $('undo-btn').onclick=undo; $('redo-btn').onclick=redo;
+  $('rotate-btn').onclick=()=>{const m=state.mats.find(x=>x.id===state.selectedId);if(m)rotateSelected(m);};
+  $('delete-btn').onclick=deleteSelected; $('sel-rotate').onclick=$('rotate-btn').onclick; $('sel-delete').onclick=deleteSelected;
+  $('zoom-in').onclick=()=>zoomAt(cssW()/2,cssH()/2,1.2); $('zoom-out').onclick=()=>zoomAt(cssW()/2,cssH()/2,1/1.2); $('zoom-fit').onclick=()=>{fitView();updateZoomLabel();scheduleDraw();};
+  $('copy-btn').onclick=()=>copyPNG(buildExportCanvas,'已复制拼接图+下料明细');
+  $('copy-plain-btn').onclick=()=>copyPNG(buildPlainCanvas,'已复制纯拼接图');
+  $('copy-quote').onclick=copyQuote;
+  const rebuild=()=>{
+    const f=readField(); if(!validField(f))return false;
+    const eff=effectiveField(f); state.field={w:r2(eff.w),l:r2(eff.l)};
+    state.mats=[];state.selectedId=null;
+    const n=Math.floor(state.field.w/state.sw);
+    for(let i=0;i<n;i++) state.mats.push(makeMat(0,r2(i*state.sw),state.field.l,state.sw,CFG.palette[i%CFG.palette.length],'standard'));
+    fitView(); return true;
+  };
+  const setDir=swap=>{
+    if(state.swapDir===swap)return;
+    pushHistory(); state.swapDir=swap;
+    if(state.mats.length&&rebuild()) toast('已切换排布方向并重新生成');
+    updateAll();
+  };
+  $('dir-normal').onclick=()=>setDir(false);
+  $('dir-swap').onclick=()=>setDir(true);
+  const setView=rot=>{ state.view.rot=rot; fitView(); updateZoomLabel(); updateAll(); };
+  $('view-h').onclick=()=>setView(0);
+  $('view-v').onclick=()=>setView(Math.PI/2);
+  const slider=$('font-slider');
+  const bumpFont=V=>{ if(V<8||V>100)return; pushHistory(); state.fontSize=V; slider.value=V; $('font-label').textContent=V+'px'; scheduleDraw(); };
+  slider.addEventListener('input',e=>{
+    if(!slider._dragging){ pushHistory(); slider._dragging=true; }
+    state.fontSize=+e.target.value; $('font-label').textContent=state.fontSize+'px'; scheduleDraw();
+  });
+  slider.addEventListener('change',()=>{ slider._dragging=false; });
+  $('font-minus').onclick=()=>bumpFont(state.fontSize-1); $('font-plus').onclick=()=>bumpFont(state.fontSize+1);
 
-            // 核心：智能添加地胶（最终版余数逻辑）
-            function smartAddMats() {
-                const standardMatWidth = getStandardMatWidth();
-                if (standardMatWidth !== 1.8) { showModal("智能添加只支持1.8米宽幅"); return; }
-                if (fieldLength <= 0 || fieldWidth <= 0) {
-                    const messageEl = document.getElementById('smart-add-message');
-                    const originalText = messageEl.textContent;
-                    messageEl.textContent = "请先设置场地尺寸并生成地胶！";
-                    messageEl.classList.remove('text-orange-500'); messageEl.classList.add('text-red-500');
-                    setTimeout(() => { messageEl.textContent = originalText; messageEl.classList.remove('text-red-500'); messageEl.classList.add('text-orange-500'); }, 3000);
-                    return;
-                }
-
-                // 计算余数并修复精度
-                const standardMatCount = Math.floor(fieldWidth / standardMatWidth);
-                let remainderWidth = precisionFix(fieldWidth - standardMatCount * standardMatWidth);
-                const messageEl = document.getElementById('smart-add-message');
-                const originalText = messageEl.textContent;
-                messageEl.textContent = `检测到余数宽度: ${remainderWidth.toFixed(2)}米`;
-                messageEl.classList.remove('text-orange-500'); messageEl.classList.add('text-blue-500');
-
-                // 余数区间判断（最终版：移除<0.4提示，替换为自定义分段）
-                if (remainderWidth < 0.4) {
-                    // 显示自定义分段弹窗，移除原有提示
-                    showSegmentModal(remainderWidth);
-                } else if (remainderWidth === 0.4) {
-                    const matLength = precisionFix(fieldLength / 4);
-                    addSmartMats(4, remainderWidth, matLength);
-                    messageEl.textContent = `已自动生成4条 ${remainderWidth.toFixed(2)}米×${matLength.toFixed(2)}米的地胶`;
-                    messageEl.classList.remove('text-blue-500'); messageEl.classList.add('text-green-500');
-                    setTimeout(() => { messageEl.textContent = originalText; messageEl.classList.remove('text-green-500'); messageEl.classList.add('text-orange-500'); }, 5000);
-                } else if (remainderWidth > 0.4 && remainderWidth < 0.6) {
-                    const matLength = precisionFix(fieldLength / 3);
-                    addSmartMats(3, remainderWidth, matLength);
-                    messageEl.textContent = `已自动生成3条 ${remainderWidth.toFixed(2)}米×${matLength.toFixed(2)}米的地胶`;
-                    messageEl.classList.remove('text-blue-500'); messageEl.classList.add('text-green-500');
-                    setTimeout(() => { messageEl.textContent = originalText; messageEl.classList.remove('text-green-500'); messageEl.classList.add('text-orange-500'); }, 5000);
-                } else if (remainderWidth === 0.6) {
-                    const matLength = precisionFix(fieldLength / 3);
-                    addSmartMats(3, remainderWidth, matLength);
-                    messageEl.textContent = `已自动生成3条 ${remainderWidth.toFixed(2)}米×${matLength.toFixed(2)}米的地胶`;
-                    messageEl.classList.remove('text-blue-500'); messageEl.classList.add('text-green-500');
-                    setTimeout(() => { messageEl.textContent = originalText; messageEl.classList.remove('text-green-500'); messageEl.classList.add('text-orange-500'); }, 5000);
-                } else if (remainderWidth > 0.6 && remainderWidth <= 0.9) {
-                    const matLength = precisionFix(fieldLength / 2);
-                    addSmartMats(2, remainderWidth, matLength);
-                    messageEl.textContent = `已自动生成2条 ${remainderWidth.toFixed(2)}米×${matLength.toFixed(2)}米的地胶`;
-                    messageEl.classList.remove('text-blue-500'); messageEl.classList.add('text-green-500');
-                    setTimeout(() => { messageEl.textContent = originalText; messageEl.classList.remove('text-green-500'); messageEl.classList.add('text-orange-500'); }, 5000);
-                } else if (remainderWidth > 0.9 && remainderWidth <= 1.2) {
-                    // 0.9<余数≤1.2：左1条(余数宽×场地长/3*2) + 右2条(余数宽/2×场地长/3) 组合填充
-                    const leftLength = precisionFix(fieldLength / 3 * 2);
-                    const rightWidth = precisionFix(remainderWidth / 2);
-                    const rightLength = precisionFix(leftLength / 2);
-                    addSmartMatsNew(remainderWidth, leftLength, rightWidth, rightLength);
-                    messageEl.textContent = `已自动填充：左侧1条${remainderWidth.toFixed(2)}×${leftLength.toFixed(2)}米，右侧2条${rightWidth.toFixed(2)}×${rightLength.toFixed(2)}米（上下排列）`;
-                    messageEl.classList.remove('text-blue-500'); messageEl.classList.add('text-green-500');
-                    setTimeout(() => { messageEl.textContent = originalText; messageEl.classList.remove('text-green-500'); messageEl.classList.add('text-orange-500'); }, 5000);
-                } else {
-                    // 余数>1.2：直接生成1条 余数宽 × 场地总长 的地胶
-                    addSmartMatsSingle(remainderWidth, fieldLength);
-                    messageEl.textContent = `已自动生成1条 ${remainderWidth.toFixed(2)}米×${fieldLength.toFixed(2)}米的地胶（余数宽×场地总长）`;
-                    messageEl.classList.remove('text-blue-500'); messageEl.classList.add('text-green-500');
-                    setTimeout(() => { messageEl.textContent = originalText; messageEl.classList.remove('text-green-500'); messageEl.classList.add('text-orange-500'); }, 5000);
-                }
-            }
-
-            // 余数>1.2专用：生成单条 余数宽×场地总长 的地胶
-            function addSmartMatsSingle(width, height) {
-                calculateScale();
-                const standardMatWidth = getStandardMatWidth();
-                const standardMatCount = Math.floor(fieldWidth / standardMatWidth);
-                const remainderY = FIELD_Y + standardMatCount * standardMatWidth * scale;
-                // 清除原有智能地胶
-                mats = mats.filter(mat => !mat.isSmart);
-                const color = REMAINDER_MAT_COLOR;
-                // 添加单条地胶
-                mats.push({
-                    x: FIELD_X,
-                    y: remainderY,
-                    width: width,
-                    height: height,
-                    color: color,
-                    rotation: 0,
-                    isStandard: false,
-                    isSmart: true
-                });
-                // 调整画布并更新
-                resizeCanvas();
-                updateMatConfig();
-                document.getElementById('reset-btn').disabled = false;
-                document.getElementById('copy-btn').disabled = false;
-                drawCanvas();
-            }
-
-            // 0.9<余数≤1.2专用：左1条+右2条 组合填充
-            function addSmartMatsNew(remainderWidth, leftLength, rightWidth, rightLength) {
-                calculateScale();
-                const standardMatWidth = getStandardMatWidth();
-                const standardMatCount = Math.floor(fieldWidth / standardMatWidth);
-                const remainderY = FIELD_Y + standardMatCount * standardMatWidth * scale;
-                // 清除原有智能地胶
-                mats = mats.filter(mat => !mat.isSmart);
-                const color = REMAINDER_MAT_COLOR;
-
-                // 1. 左侧：1条 余数宽 * 左侧长度（场地长/3*2）
-                mats.push({
-                    x: FIELD_X,
-                    y: remainderY,
-                    width: remainderWidth,
-                    height: leftLength,
-                    color: color,
-                    rotation: 0,
-                    isStandard: false,
-                    isSmart: true
-                });
-
-                // 2. 右侧：2条 余数/2宽 * 左侧长度/2长（上下排列）
-                const rightStartX = FIELD_X + leftLength * scale; // 右侧起始X：左侧地胶结束位置
-                // 上侧小地胶
-                mats.push({
-                    x: rightStartX,
-                    y: remainderY,
-                    width: rightWidth,
-                    height: rightLength,
-                    color: color,
-                    rotation: 0,
-                    isStandard: false,
-                    isSmart: true
-                });
-                // 下侧小地胶（Y轴偏移：上侧地胶宽度）
-                mats.push({
-                    x: rightStartX,
-                    y: remainderY + rightWidth * scale,
-                    width: rightWidth,
-                    height: rightLength,
-                    color: color,
-                    rotation: 0,
-                    isStandard: false,
-                    isSmart: true
-                });
-
-                // 调整画布并更新
-                resizeCanvas();
-                updateMatConfig();
-                document.getElementById('reset-btn').disabled = false;
-                document.getElementById('copy-btn').disabled = false;
-                drawCanvas();
-            }
-
-            // 通用智能添加：生成N条等长地胶（适配0.4~0.9米+自定义分段）
-            function addSmartMats(count, width, length) {
-                calculateScale();
-                const standardMatWidth = getStandardMatWidth();
-                const standardMatCount = Math.floor(fieldWidth / standardMatWidth);
-                const remainderY = FIELD_Y + standardMatCount * standardMatWidth * scale;
-                mats = mats.filter(mat => !mat.isSmart);
-                const color = REMAINDER_MAT_COLOR;
-                for (let i = 0; i < count; i++) {
-                    const x = FIELD_X + i * length * scale;
-                    mats.push({ x, y: remainderY, width, height: length, color, rotation: 0, isStandard: false, isSmart: true });
-                }
-                resizeCanvas();
-                updateMatConfig();
-                document.getElementById('reset-btn').disabled = false;
-                document.getElementById('copy-btn').disabled = false;
-                drawCanvas();
-            }
-
-            // 更新地胶配置/生成地胶/重置
-            function updateMatConfig() {
-                let totalWidth = 0;
-                mats.forEach(mat => totalWidth += mat.width);
-                const coverage = fieldWidth > 0 ? ((totalWidth / fieldWidth) * 100).toFixed(1) : 0;
-                const matConfigEl = document.getElementById('mat-config');
-                if (matConfigEl) matConfigEl.textContent = `${mats.length}条地胶，总宽度 ${totalWidth.toFixed(2)}米 (覆盖场地 ${coverage}%)`;
-            }
-            function generateMats() {
-                const lengthInput = document.getElementById('field-length').value;
-                const widthInput = document.getElementById('field-width').value;
-                if (!lengthInput || !widthInput) { showModal("请输入场地的长度和宽度", true); return; }
-                fieldLength = parseFloat(lengthInput);
-                fieldWidth = parseFloat(widthInput);
-                if (isNaN(fieldLength) || isNaN(fieldWidth) || fieldLength <= 0 || fieldWidth <= 0) {
-                    const messageEl = document.getElementById('smart-add-message');
-                    const originalText = messageEl.textContent;
-                    messageEl.textContent = "请输入有效的正数尺寸！";
-                    messageEl.classList.remove('text-orange-500'); messageEl.classList.add('text-red-500');
-                    setTimeout(() => { messageEl.textContent = originalText; messageEl.classList.remove('text-red-500'); messageEl.classList.add('text-orange-500'); }, 3000);
-                    return;
-                }
-                mats = [];
-                resizeCanvas();
-                calculateScale();
-                const standardMatWidth = getStandardMatWidth();
-                const standardMatCount = Math.floor(fieldWidth / standardMatWidth);
-                for (let i = 0; i < standardMatCount; i++) {
-                    const x = FIELD_X;
-                    const y = FIELD_Y + i * standardMatWidth * scale;
-                    const hue = 195 + (i * 30) % 120;
-                    const color = `hsl(${hue}, 70%, 50%)`;
-                    mats.push({ x, y, width: standardMatWidth, height: fieldLength, color, rotation: 0, isStandard: true });
-                }
-                updateMatConfig();
-                document.getElementById('reset-btn').disabled = false;
-                document.getElementById('copy-btn').disabled = false;
-                updateSmartAddButtonState();
-                document.getElementById('empty-canvas-message').style.display = 'none';
-                drawCanvas();
-            }
-            function reset() {
-                mats = [];
-                document.getElementById('field-length').value = '';
-                document.getElementById('field-width').value = '';
-                const fieldDimensionsEl = document.getElementById('field-dimensions');
-                if (fieldDimensionsEl) fieldDimensionsEl.textContent = "未设置";
-                const matConfigEl = document.getElementById('mat-config');
-                if (matConfigEl) matConfigEl.textContent = "未生成";
-                document.querySelectorAll('.custom-mat-width').forEach(input => input.value = '');
-                document.querySelectorAll('.custom-mat-length').forEach(input => input.value = '');
-                document.getElementById('empty-canvas-message').style.display = 'flex';
-                document.getElementById('smart-add-btn').disabled = true;
-                const messageEl = document.getElementById('smart-add-message');
-                messageEl.textContent = "智能添加只支持1.8米宽幅地胶";
-                messageEl.classList.remove('text-red-500', 'text-green-500', 'text-blue-500');
-                messageEl.classList.add('text-orange-500');
-                resizeCanvas();
-                drawCanvas();
-                document.getElementById('reset-btn').disabled = true;
-                document.getElementById('copy-btn').disabled = true;
-            }
-
-            // 删除地胶/鼠标事件/旋转地胶
-            function deleteSelectedMat(index) {
-                if (index >= 0) {
-                    saveState();
-                    mats.splice(index, 1);
-                    updateMatConfig();
-                    if (mats.length === 0) {
-                        document.getElementById('empty-canvas-message').style.display = 'flex';
-                        document.getElementById('reset-btn').disabled = true;
-                        document.getElementById('copy-btn').disabled = true;
-                        document.getElementById('smart-add-btn').disabled = true;
-                    } else {
-                        updateSmartAddButtonState();
-                    }
-                    resizeCanvas();
-                    drawCanvas();
-                }
-            }
-            function handleMouseDown(e) {
-                const rect = canvas.getBoundingClientRect();
-                const mouseX = e.clientX - rect.left;
-                const mouseY = e.clientY - rect.top;
-                for (let i = mats.length - 1; i >= 0; i--) {
-                    const mat = mats[i];
-                    const cos = Math.cos(mat.rotation);
-                    const sin = Math.sin(mat.rotation);
-                    const centerX = mat.x + mat.height * scale / 2;
-                    const centerY = mat.y + mat.width * scale / 2;
-                    const relX = mouseX - centerX;
-                    const relY = mouseY - centerY;
-                    const rotatedX = relX * cos + relY * sin;
-                    const rotatedY = -relX * sin + relY * cos;
-                    if (Math.abs(rotatedX) <= mat.height * scale / 2 && Math.abs(rotatedY) <= mat.width * scale / 2) {
-                        if (isShiftKeyDown) {
-                            deleteSelectedMat(i);
-                        } else {
-                            startMatState = JSON.parse(JSON.stringify(mat));
-                            isStateSaved = false;
-                            const selectedMat = mats.splice(i, 1)[0];
-                            mats.push(selectedMat);
-                            isDragging = true;
-                            draggedMatIndex = mats.length - 1;
-                            offsetX = mouseX - selectedMat.x;
-                            offsetY = mouseY - selectedMat.y;
-                        }
-                        drawCanvas();
-                        return;
-                    }
-                }
-            }
-            function handleMouseMove(e) {
-                if (!isDragging) return;
-                const rect = canvas.getBoundingClientRect();
-                const mouseX = e.clientX - rect.left;
-                const mouseY = e.clientY - rect.top;
-                let newX = mouseX - offsetX;
-                let newY = mouseY - offsetY;
-                const draggedMat = mats[draggedMatIndex];
-                newX = Math.max(FIELD_X, Math.min(newX, FIELD_X + fieldLength * scale - draggedMat.height * scale));
-                newY = Math.max(FIELD_Y, Math.min(newY, FIELD_Y + fieldWidth * scale - draggedMat.width * scale));
-                if (Math.abs(newX - FIELD_X) < SNAP_THRESHOLD) newX = FIELD_X;
-                if (Math.abs(newX - (FIELD_X + fieldLength * scale - draggedMat.height * scale)) < SNAP_THRESHOLD) newX = FIELD_X + fieldLength * scale - draggedMat.height * scale;
-                if (Math.abs(newY - FIELD_Y) < SNAP_THRESHOLD) newY = FIELD_Y;
-                if (Math.abs(newY - (FIELD_Y + fieldWidth * scale - draggedMat.width * scale)) < SNAP_THRESHOLD) newY = FIELD_Y + fieldWidth * scale - draggedMat.width * scale;
-                const hasMoved = Math.abs(draggedMat.x - newX) > 0.1 || Math.abs(draggedMat.y - newY) > 0.1;
-                if (hasMoved && !isStateSaved) { saveState(); isStateSaved = true; }
-                draggedMat.x = newX;
-                draggedMat.y = newY;
-                drawCanvas();
-            }
-            function handleMouseUp() {
-                isDragging = false;
-                draggedMatIndex = -1;
-                startMatState = null;
-                isStateSaved = false;
-            }
-            function rotateMat(index) {
-                mats[index].rotation += Math.PI / 2;
-                drawCanvas();
-            }
-
-            // 绘制画布
-            function drawCanvas() {
-                ctx.fillStyle = '#ffffff';
-                ctx.fillRect(0, 0, canvas.width, canvas.height);
-                if (fieldLength <= 0 || fieldWidth <= 0) return;
-                // 绘制场地边界
-                ctx.strokeStyle = '#333';
-                ctx.lineWidth = 3;
-                ctx.strokeRect(FIELD_X, FIELD_Y, fieldLength * scale, fieldWidth * scale);
-                // 场地标注
-                ctx.fillStyle = '#333';
-                ctx.font = 'bold 18px Arial';
-                ctx.textAlign = 'center';
-                ctx.textBaseline = 'middle';
-                ctx.fillText(`场地：${fieldWidth.toFixed(1)}米（宽） × ${fieldLength.toFixed(1)}米（长）`, FIELD_X + fieldLength * scale / 2, FIELD_Y - 20);
-                // 绘制余数区域背景
-                const standardMatWidth = getStandardMatWidth();
-                const standardMatCount = Math.floor(fieldWidth / standardMatWidth);
-                const remainderWidth = precisionFix(fieldWidth - standardMatCount * standardMatWidth);
-                const hasSmartMats = mats.some(mat => mat.isSmart);
-                if (remainderWidth > 0 && !hasSmartMats) {
-                    const remainderY = FIELD_Y + standardMatCount * standardMatWidth * scale;
-                    ctx.fillStyle = 'rgba(255, 99, 71, 0.1)';
-                    ctx.fillRect(FIELD_X, remainderY, fieldLength * scale, remainderWidth * scale);
-                    ctx.strokeStyle = 'rgba(255, 99, 71, 0.5)';
-                    ctx.lineWidth = 2;
-                    ctx.strokeRect(FIELD_X, remainderY, fieldLength * scale, remainderWidth * scale);
-                }
-                // 绘制地胶
-                for (let i = 0; i < mats.length; i++) {
-                    const mat = mats[i];
-                    ctx.save();
-                    ctx.translate(mat.x + mat.height * scale / 2, mat.y + mat.width * scale / 2);
-                    ctx.rotate(mat.rotation);
-                    ctx.fillStyle = mat.color;
-                    ctx.fillRect(-mat.height * scale / 2, -mat.width * scale / 2, mat.height * scale, mat.width * scale);
-                    ctx.strokeStyle = '#333';
-                    ctx.lineWidth = 2;
-                    ctx.strokeRect(-mat.height * scale / 2, -mat.width * scale / 2, mat.height * scale, mat.width * scale);
-                    // 地胶尺寸标注
-                    ctx.font = `bold ${matFontSize}px Arial`;
-                    ctx.fillStyle = '#333';
-                    ctx.textAlign = 'center';
-                    ctx.textBaseline = 'middle';
-                    const isHorizontal = Math.abs(Math.sin(mat.rotation)) < 0.1 || Math.abs(Math.cos(mat.rotation)) < 0.1;
-                    const widthText = isHorizontal ? mat.width.toFixed(2) : mat.height.toFixed(2);
-                    const heightText = isHorizontal ? mat.height.toFixed(2) : mat.width.toFixed(2);
-                    ctx.fillText(`${widthText}米*${heightText}米`, 0, 0);
-                    ctx.restore();
-                }
-                // 余数区域文字
-                if (remainderWidth > 0 && !hasSmartMats) {
-                    const remainderY = FIELD_Y + standardMatCount * standardMatWidth * scale;
-                    ctx.fillStyle = 'rgba(255, 99, 71, 0.7)';
-                    ctx.font = '14px Arial';
-                    ctx.textAlign = 'center';
-                    ctx.textBaseline = 'middle';
-                    ctx.fillText(`余数区域: ${remainderWidth.toFixed(2)}米`, FIELD_X + fieldLength * scale / 2, remainderY + remainderWidth * scale / 2);
-                }
-            }
-
-            // 初始化
-            function init() {
-                resizeCanvas();
-                initEvents();
-                drawCanvas();
-                updateSmartAddButtonState();
-                updateUndoButtonState();
-            }
-            init();
-        });
-    </script>
+  canvas.addEventListener('contextmenu',e=>e.preventDefault());
+  canvas.addEventListener('pointerdown',e=>{
+    if(e._shiftDeleted) return;
+    canvas.setPointerCapture(e.pointerId); pointers.set(e.pointerId,pointerPos(e));
+    if(pointers.size===2){ const pts=[...pointers.values()]; pinch={dist:Math.hypot(pts[0].x-pts[1].x,pts[0].y-pts[1].y),scale:state.view.scale}; drag=null; return; }
+    const p=pointerPos(e), w=worldOf(p.x,p.y), idx=topMatAt(w.x,w.y);
+    if(e.button===2){ if(idx>=0){rotateSelected(state.mats[idx]);} return; }
+    if(idx>=0){ const m=state.mats[idx]; state.selectedId=m.id; updateAll(); drag={mode:'mat',id:m.id,last:w,saved:false}; }
+    else { state.selectedId=null; updateAll(); drag={mode:'pan',p,ox:state.view.ox,oy:state.view.oy}; }
+  });
+  canvas.addEventListener('pointermove',e=>{
+    if(pointers.has(e.pointerId)) pointers.set(e.pointerId,pointerPos(e));
+    if(pinch&&pointers.size===2){ const pts=[...pointers.values()]; const d=Math.hypot(pts[0].x-pts[1].x,pts[0].y-pts[1].y); const cx=(pts[0].x+pts[1].x)/2,cy=(pts[0].y+pts[1].y)/2; const w=worldOf(cx,cy); state.view.scale=clamp(pinch.scale*d/pinch.dist,CFG.minScale,CFG.maxScale); const c=Math.cos(state.view.rot),s=Math.sin(state.view.rot); state.view.ox=cx-(w.x*c-w.y*s)*state.view.scale; state.view.oy=cy-(w.x*s+w.y*c)*state.view.scale; updateZoomLabel();scheduleDraw(); return; }
+    if(!drag) return;
+    const p=pointerPos(e);
+    if(drag.mode==='pan'){ state.view.ox=drag.ox+(p.x-drag.p.x); state.view.oy=drag.oy+(p.y-drag.p.y); scheduleDraw(); return; }
+    const m=state.mats.find(x=>x.id===drag.id); if(!m)return;
+    const w=worldOf(p.x,p.y), dx=w.x-drag.last.x, dy=w.y-drag.last.y;
+    if(Math.abs(dx)+Math.abs(dy)<0.0001)return;
+    if(!drag.saved){pushHistory();drag.saved=true;}
+    m.x+=dx;m.y+=dy; drag.last=w; clampMat(m); snapMat(m); clampMat(m); scheduleDraw();
+  });
+  const end=e=>{ pointers.delete(e.pointerId); if(pointers.size<2)pinch=null; drag=null; };
+  canvas.addEventListener('pointerup',end); canvas.addEventListener('pointercancel',end);
+  canvas.addEventListener('wheel',e=>{e.preventDefault();const p=pointerPos(e);zoomAt(p.x,p.y,e.deltaY<0?1.12:1/1.12);},{passive:false});
+  document.addEventListener('keydown',e=>{
+    if(['INPUT','TEXTAREA'].includes(document.activeElement.tagName))return;
+    if(e.key==='Shift') document.body.dataset.shift='1';
+    if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'){e.preventDefault();e.shiftKey?redo():undo();}
+    if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='y'){e.preventDefault();redo();}
+    if((e.key==='Delete'||e.key==='Backspace')&&state.selectedId){e.preventDefault();deleteSelected();}
+    if(e.key==='Escape'){$('seg-modal').classList.add('hidden');}
+  });
+  document.addEventListener('keyup',e=>{if(e.key==='Shift')delete document.body.dataset.shift;});
+  // Shift+点击直接删除（在 pointerdown 捕获阶段拦截）
+  canvas.addEventListener('pointerdown',e=>{
+    if(!document.body.dataset.shift)return; const p=pointerPos(e),w=worldOf(p.x,p.y),idx=topMatAt(w.x,w.y);
+    if(idx>=0){e.preventDefault();e._shiftDeleted=true;pushHistory();state.mats.splice(idx,1);state.selectedId=null;updateAll();toast('已删除地胶');}
+  },true);
+  new ResizeObserver(()=>resizeCanvas()).observe($('canvas-wrap'));
+  document.querySelectorAll('input[name=sw]').forEach(r=>r.addEventListener('change',()=>{ if(state.mats.length) toast('标准宽度已更改，请重新生成地胶'); }));
+}
+function init(){ bindEvents(); resizeCanvas(); syncFromState(); updateAll();
+  // 每次打开页面弹出更新公告；点按钮或任意空白处均可关闭
+  const um=$('update-modal');
+  $('update-ok').onclick=()=>um.classList.add('hidden');
+  um.addEventListener('click',e=>{ if(e.target===um) um.classList.add('hidden'); });
+  document.addEventListener('keyup',e=>{ if(e.key==='Escape') um.classList.add('hidden'); });
+  um.classList.remove('hidden');
+}
+init();
+</script>
 </body>
 </html>
