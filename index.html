@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>地胶拼接可视化工具 V2.1 </title>
+<title>地胶拼接可视化工具 · 改进版</title>
 <link rel="icon" type="image/png" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAQAAAAEACAYAAABccqhmAAAFHUlEQVR42u3csWsbVxzAcd0haDOJgkCTpo5tNo1Z6qGQf8Bj+lcYuqSlyRLwX9GM/gcKHZwlo7e0Y6ebDgTlprTT62RxuJFsKe/dvef7fCaBfOiw9PvqvZPlKoQwA6ap9isAAQAEABAAQAAAAQAEABAAQAAAAQAEACjRPMeTatrOFxR4lNarRZXT+VQ5fBnIwCMIEwyAwYdxQzB4AB4y9OvVwiuCR6lpu6xiMGgA9g2/gUcQxonAIAEw+JBnCJIH4FPDb/Dh4SFIGYGkAbg7/AYfTgtBqgjUhh/yc3deUn1iVht+mG4Eom8B+idp8CH+liDmdqA2/FDWaiDmSqBOMfxA8hVByCYA9vxQ5jWBOvVJAvnO12cHwL4fyr0eUMcafqC86wHRtgDe/aG8rYB/CQYTdnIA7P2h/GsBVgBgBeDdH6a4CsjmvwI/e/1xd/ufdz94ZnmUvvzu193t9y+flHsNIBXDz2OW2+u79suB6b7Ojw5Aqv2/4UcEhr8O4FMAmDABAAEApmhewkn2PzqBqe71rQAAAQAEABAAQAAAAQAEABAAQAAAAQAEABAAQABAAAABAAQAEABAAAABAAQAEABAAAABAAQAEABAAAABAAQAEABAAAABAAQAEABAAAABAAQAEABAAICY5iWc5PuXT7a3t5+9/ri872cOcbzjhzx+8262zHm2qhDCUQc0bbc7YL1aRDuRzdn53vs+XPws1RTp6eUve++7ub6K9jhN2816c1nZAgACAAgAIACAAAACAAIACAAgAIAAAAIACAAgAIAAAAIACAAgAIAAAAIACAAgAIAAAAIACAAgAIAAAAIACAAgAIAAAAIACAAgAIAAAAIACAAgAIAAAAIACAAgAIAAAAIAAgAIADA58xJO8t/n32xvb3/x25/L+37mEMc7fsjjN5ezZc6zVYUQjjqgabvdAevVItqJbM7O997314/fSjVF+vrNH3vvu7m+ivY4TdvNenNZ2QIAAgAIACAAgAAAAgACAAgAIACAAAACAAgAIACAAAACAAgAIACAAAACAAgAIACAAAACAAgAIACAAAACAAgAIACAAAACAAgAIACAAAACAAgAIACAAAACAAgAIACAAAACAAIACAAwOfMSTvLv73/a3t7+6vdXy/t+5hDHO37I4zdvzpc5z1YVQjjqgKbtdgesV4toJ7I5O99738XyrVRTpMvti7333VxfRXucpu1mvbmsbAEAAQAEABAAQAAAAQABAAQAEABAAAABAAQAEABAAAABAAQAEABAAAABAAQAEABAAAABAAQAEABAAAABAAQAEABAAAABAAQAEABAAAABAAQAEABAAAABAAQA+L95CSd5uX3hmQIrAEAAAAEABg7AerWobm83bRftRC6Wbz0bTEbM13t/DvvzWdwKQAQw/BPfAogAhn84VQjhlCVH6C05PKswosG3AKmuAwDDDX+WWwCggGsAVgFQ9ru/FQBYAcSvETDcu/9oATh12QHE8zlzWMd8cKsAKGPvn+wagAhA/kv/qAG4WyERgPTDH2MLHm0F4HoAlLHvT7YFcD0A8t/39530XYAHnGy4EwbPIGSy7E+2AnBNAMoZ/mQBEAHIf/iTbQEObQdsCeDhg59y+AcJwL4ICAHcv0JO/enaIAEQAshr8EcJwKEICAJTHvgxhn+UABwbA5iCsf6QbtQACAEGf9y/oM0iAIKAgRcAYGD+JRgIACAAgAAAAgAIACAAgAAAAgAIAFCy/wAmSQ9eGZdMqgAAAABJRU5ErkJggg==">
 <script src="https://cdn.tailwindcss.com"></script>
 <link href="https://cdn.jsdelivr.net/npm/font-awesome@4.7.0/css/font-awesome.min.css" rel="stylesheet">
@@ -22,6 +22,7 @@ tailwind.config = { theme: { extend: { colors: {
   .btn-accent{background:#f97316;color:#fff}.btn-accent:hover:not(:disabled){background:#ea580c;transform:translateY(-1px)}
   .btn-ghost{background:#f1f5f9;color:#334155}.btn-ghost:hover:not(:disabled){background:#e2e8f0}
   .btn-outline{background:#fff;color:#2563eb;box-shadow:inset 0 0 0 1.5px #2563eb}.btn-outline:hover:not(:disabled){background:#eff6ff}
+  .btn.copied{background:#059669!important;color:#fff!important;box-shadow:none!important;border-color:transparent!important;transform:none!important}
   .field-input{width:100%;padding:.55rem .75rem;border:1px solid #cbd5e1;border-radius:9px;outline:none;transition:.18s}
   .field-input:focus{border-color:#2563eb;box-shadow:0 0 0 3px rgba(37,99,235,.13)}
   .tab-btn{padding:.4rem .7rem;border-radius:8px;font-size:.82rem;font-weight:600;color:#64748b}
@@ -79,16 +80,16 @@ tailwind.config = { theme: { extend: { colors: {
           <div id="dir-hint" class="text-[11px] text-slate-400 mt-1.5 leading-snug"></div>
         </div>
         <div class="flex gap-2 mt-4">
-          <button id="generate-btn" class="btn btn-primary flex-1 py-2.5 text-sm"><i class="fa fa-magic"></i>生成地胶</button>
+          <button id="generate-btn" class="btn btn-accent flex-1 py-2.5 text-sm"><i class="fa fa-magic"></i>生成地胶</button>
           <button id="reset-btn" class="btn btn-ghost px-4 py-2.5 text-sm" disabled><i class="fa fa-refresh"></i>重置</button>
         </div>
       </section>
 
       <section class="card p-4">
         <h2 class="font-bold text-primary mb-1"><i class="fa fa-puzzle-piece mr-2"></i>余数区域补料</h2>
-        <p class="text-[11px] text-slate-500 mb-3">生成后按余数宽度自动切段，窄料也能物尽其用。支持全部标准宽度。</p>
-        <button id="smart-btn" class="btn btn-accent w-full py-2.5 text-sm" disabled><i class="fa fa-lightbulb-o"></i>一键智能填充余数</button>
-        <div id="smart-msg" class="text-xs text-orange-500 mt-2 min-h-[18px]">请先生成地胶</div>
+        <p class="text-[11px] text-slate-500 mb-3">生成地胶后自动填充余数，窄料也能物尽其用。支持全部标准宽度。</p>
+        <button id="smart-btn" class="btn btn-ghost w-full py-2.5 text-sm" disabled><i class="fa fa-eraser"></i>清除已填充的余数</button>
+        <div id="smart-msg" class="text-xs text-emerald-500 mt-2 min-h-[18px]">请先生成地胶</div>
         <div class="border-t my-3"></div>
         <div class="grid grid-cols-2 gap-2">
           <div><label class="block text-xs text-slate-500 mb-1">手动补料 宽(米)</label><input id="custom-w" type="number" min="0.1" step="0.1" class="field-input"></div>
@@ -208,8 +209,8 @@ tailwind.config = { theme: { extend: { colors: {
         <div class="flex gap-3">
           <span class="shrink-0 w-7 h-7 rounded-full bg-blue-600 text-white text-sm font-bold flex items-center justify-center">1</span>
           <div>
-            <div class="text-sm font-bold text-slate-800">全宽幅一键填充</div>
-            <div class="text-xs text-slate-500 mt-0.5 leading-relaxed">不再只支持 1.8 米，1.5 / 1.6 / 2.0 米等所有宽幅，都能一键智能填充余数区域</div>
+            <div class="text-sm font-bold text-slate-800">生成即自动填充余数</div>
+            <div class="text-xs text-slate-500 mt-0.5 leading-relaxed">点生成地胶后自动填充余数区域，全宽幅支持（1.5 / 1.6 / 1.8 / 2.0 米）；点「清除已填充的余数」可撤销</div>
           </div>
         </div>
         <div class="flex gap-3">
@@ -372,18 +373,45 @@ function generate(){
   state.mats=[]; state.selectedId=null;
   const n=Math.floor(state.field.w/state.sw);
   for(let i=0;i<n;i++) state.mats.push(makeMat(0,r2(i*state.sw),state.field.l,state.sw,CFG.palette[i%CFG.palette.length],'standard'));
-  fitView(); updateZoomLabel(); updateAll();
-  toast(n?`已生成 ${n} 条 ${state.sw}m 宽标准地胶${r2(state.field.w-n*state.sw)>0?'，请填充余数区域':''}`:'场地宽度小于标准地胶宽度，请手动补料');
+  fitView(); updateZoomLabel();
+  // 生成后自动填充余数（与标准条同属一次操作，只记一条历史）
+  const rem=r2(state.field.w-n*state.sw);
+  if(rem>0.005) smartFill(true);
+  updateAll();
+  toast(n?`已生成 ${n} 条 ${state.sw}m 宽标准地胶${rem>0.005?'，余数已自动填充':''}`:'场地宽度小于标准地胶宽度，请手动补料');
 }
 function clearFill(){ state.mats=state.mats.filter(m=>m.kind==='standard'||m.kind==='custom'); }
+function clearRemainder(){
+  if(!state.mats.some(m=>m.kind==='remainder')){return;}
+  pushHistory(); clearFill(); state.selectedId=null; updateAll();
+}
+/* 余数按钮双向切换：有填充→清除；无填充但有余数空间→一键填充；无地胶/铺满→禁用 */
+function updateSmartBtn(has,hasFill,rem){
+  const btn=$('smart-btn');
+  if(!has||rem<=0.005){
+    btn.disabled=true; btn.className='btn btn-ghost w-full py-2.5 text-sm';
+    btn.innerHTML='<i class="fa fa-lightbulb-o"></i>一键填充余数';
+  }else if(hasFill){
+    btn.disabled=false; btn.className='btn btn-ghost w-full py-2.5 text-sm';
+    btn.innerHTML='<i class="fa fa-eraser"></i>清除已填充的余数';
+  }else{
+    btn.disabled=false; btn.className='btn btn-accent w-full py-2.5 text-sm';
+    btn.innerHTML='<i class="fa fa-lightbulb-o"></i>一键填充余数';
+  }
+}
+function smartBtnAction(){
+  if(state.mats.some(m=>m.kind==='remainder')) clearRemainder();
+  else smartFill();
+}
 function remInfo(){ const n=Math.floor(state.field.w/state.sw); return {n, rem:r2(state.field.w-n*state.sw), baseY:r2(n*state.sw)}; }
-function smartFill(){
+function smartFill(autoFill=false){
   if(!validField(state.field)){toast('请先生成地胶',true);return;}
   const {rem,baseY}=remInfo();
   if(rem<=0.005){toast('场地宽度刚好铺满，无需补料');return;}
   const ratio=rem/state.sw;
   if(ratio<0.22){ showSegment(rem); return; }
-  pushHistory(); clearFill();
+  if(!autoFill) pushHistory();
+  clearFill();
   let desc='';
   if(ratio<=0.5){ const count=Math.max(2,Math.floor(state.sw/rem)); fillEqual(count,rem,baseY); desc=`已等分为 ${count} 条 ${fmt(rem)}×${fmt(state.field.l/count)} 米`; }
   else if(ratio<=2/3+1e-6){ const L=state.field.l; const left=r2(L*2/3), right=r2(L/3), halfW=r2(rem/2);
@@ -447,12 +475,12 @@ function fallbackCopy(text){
   try{document.execCommand('copy');toast('报价文案已复制');}catch(e){toast('复制失败，请手动选择文本',true);}
   document.body.removeChild(ta);
 }
-function copyQuote(){
-  if(!state.mats.length){toast('请先生成地胶',true);return;}
+function copyQuote(btn){
+  if(!state.mats.length)return;
   const text=buildQuotation().text;
   if(navigator.clipboard&&navigator.clipboard.writeText) navigator.clipboard.writeText(text).catch(()=>fallbackCopy(text));
   else fallbackCopy(text);
-  toast('报价文案已复制');
+  btnOK(btn,'已复制');
 }
 function renderStats(){
   const q=buildQuotation(), has=q.lines.length>0;
@@ -560,14 +588,14 @@ function buildExportCanvas(){
   g.fillText(qf(q.total)+'平', rx, numY);
   return c;
 }
-function copyPNG(builder=buildExportCanvas,okMsg='拼装图已复制，可直接粘贴'){
-  if(!state.mats.length){toast('请先生成地胶',true);return;}
-  builder().toBlob(blob=>{ if(!blob){toast('导出失败',true);return;}
-    if(navigator.clipboard&&window.ClipboardItem){ navigator.clipboard.write([new ClipboardItem({'image/png':blob})]).then(()=>toast(okMsg)).catch(()=>downloadBlob(blob)); }
-    else downloadBlob(blob);
+function copyPNG(builder=buildExportCanvas,btn=null){
+  if(!state.mats.length)return;
+  builder().toBlob(blob=>{ if(!blob)return;
+    if(navigator.clipboard&&window.ClipboardItem){ navigator.clipboard.write([new ClipboardItem({'image/png':blob})]).then(()=>btnOK(btn,'已复制')).catch(()=>downloadBlob(blob,btn)); }
+    else downloadBlob(blob,btn);
   },'image/png');
 }
-function downloadBlob(blob){ const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='地胶拼装图.png';a.click();URL.revokeObjectURL(url);toast('已下载拼装图'); }
+function downloadBlob(blob,btn){ const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='地胶拼装图.png';a.click();URL.revokeObjectURL(url);btnOK(btn,'已复制'); }
 
 /* ============ UI 同步 ============ */
 function syncFromState(){ document.querySelectorAll('input[name=sw]').forEach(r=>r.checked=parseFloat(r.value)===state.sw); $('font-slider').value=state.fontSize; $('font-label').textContent=state.fontSize+'px'; }
@@ -575,14 +603,17 @@ function updateAll(){
   const has=state.mats.length>0;
   $('empty').style.display=has?'none':'flex';
   $('reset-btn').disabled=!has; $('copy-btn').disabled=!has; $('copy-plain-btn').disabled=!has;
-  $('smart-btn').disabled=!has; $('custom-btn').disabled=!has;
+  const hasFill=state.mats.some(m=>m.kind==='remainder');
+  const {rem}=remInfo();
+  updateSmartBtn(has,hasFill,rem); $('custom-btn').disabled=!has;
   $('rotate-btn').disabled=!state.selectedId; $('delete-btn').disabled=!state.selectedId;
   const sel=state.mats.find(m=>m.id===state.selectedId);
   $('sel-panel').classList.toggle('hidden',!sel);
   if(sel){
     $('sel-info').innerHTML=`<div>${kindName[sel.kind]} · ${Math.round(sel.rot*180/Math.PI)%360}°</div><div>宽×长：${fmt(sel.h)} × ${fmt(sel.w)} 米</div><div>面积：${fmt(sel.w*sel.h)} ㎡</div>`; }
-  const {rem}=remInfo();
-  $('smart-msg').textContent=has?(rem<=0.005?'场地已铺满，无需补料':`检测到余数宽度 ${fmt(rem)} 米`):'请先生成地胶';
+  $('smart-msg').textContent=!has?'请先生成地胶'
+    :(rem<=0.005?'场地已铺满，无需补料'
+    :hasFill?`余数 ${fmt(rem)} 米已自动填充`:`余数 ${fmt(rem)} 米未填充`);
   $('dir-normal').classList.toggle('active',!state.swapDir);
   $('dir-swap').classList.toggle('active',state.swapDir);
   $('view-h').classList.toggle('active',!state.view.rot);
@@ -595,6 +626,15 @@ function updateAll(){
   renderStats(); renderQuote(); updateHistoryUI(); updateZoomLabel(); scheduleDraw();
 }
 function toast(msg,warn=false){ /* 已取消黑色文字提示，保留空函数以兼容所有调用点 */ }
+/* 按钮内成功反馈：短暂显示绿色「已复制」后复原，不弹黑色浮层 */
+function btnOK(btn,msg){
+  if(!btn) return;
+  const old=btn.innerHTML;
+  if(btn._okTimer) clearTimeout(btn._okTimer);
+  btn.innerHTML='<i class="fa fa-check"></i><span>'+msg+'</span>';
+  btn.classList.add('copied');
+  btn._okTimer=setTimeout(()=>{ btn.innerHTML=old; btn.classList.remove('copied'); },1600);
+}
 function showSegment(rem){ $('seg-rem').textContent=fmt(rem); $('seg-count').value=''; $('seg-modal').classList.remove('hidden'); setTimeout(()=>$('seg-count').focus(),50); }
 function reset(){ if(!state.mats.length)return; pushHistory(); state.mats=[];state.selectedId=null;state.field={w:0,l:0}; $('field-w').value='';$('field-l').value='';fitView();updateAll();toast('已重置'); }
 
@@ -603,16 +643,16 @@ let drag=null, pointers=new Map(), pinch=null;
 function pointerPos(e){ const r=canvas.getBoundingClientRect(); return {x:e.clientX-r.left,y:e.clientY-r.top}; }
 function bindEvents(){
   $('generate-btn').onclick=generate; $('reset-btn').onclick=reset;
-  $('smart-btn').onclick=smartFill; $('custom-btn').onclick=addCustom;
+  $('smart-btn').onclick=smartBtnAction; $('custom-btn').onclick=addCustom;
   $('seg-cancel').onclick=()=>$('seg-modal').classList.add('hidden');
   $('seg-ok').onclick=confirmSegment;
   $('undo-btn').onclick=undo; $('redo-btn').onclick=redo;
   $('rotate-btn').onclick=()=>{const m=state.mats.find(x=>x.id===state.selectedId);if(m)rotateSelected(m);};
   $('delete-btn').onclick=deleteSelected; $('sel-rotate').onclick=$('rotate-btn').onclick; $('sel-delete').onclick=deleteSelected;
   $('zoom-in').onclick=()=>zoomAt(cssW()/2,cssH()/2,1.2); $('zoom-out').onclick=()=>zoomAt(cssW()/2,cssH()/2,1/1.2); $('zoom-fit').onclick=()=>{fitView();updateZoomLabel();scheduleDraw();};
-  $('copy-btn').onclick=()=>copyPNG(buildExportCanvas,'已复制拼接图+下料明细');
-  $('copy-plain-btn').onclick=()=>copyPNG(buildPlainCanvas,'已复制纯拼接图');
-  $('copy-quote').onclick=copyQuote;
+  $('copy-btn').onclick=()=>copyPNG(buildExportCanvas,$('copy-btn'));
+  $('copy-plain-btn').onclick=()=>copyPNG(buildPlainCanvas,$('copy-plain-btn'));
+  $('copy-quote').onclick=()=>copyQuote($('copy-quote'));
   const rebuild=()=>{
     const f=readField(); if(!validField(f))return false;
     const eff=effectiveField(f); state.field={w:r2(eff.w),l:r2(eff.l)};
