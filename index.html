@@ -314,8 +314,9 @@ function draw(){
   // 地胶
   state.mats.forEach(m=>drawMat(m));
   // 场地外框画实线，覆盖地胶贴边的虚线（只有内部分割线是虚线）
+  // 外框线宽要略大于地胶虚线描边（随缩放最多 6px），否则小场地放大时虚线会从外框露出来
   ctx.save(); ctx.translate(fcx,fcy); ctx.rotate(rot);
-  ctx.strokeStyle='#334155';ctx.lineWidth=2;ctx.strokeRect(-pw/2,-ph/2,pw,ph);ctx.restore();
+  ctx.strokeStyle='#334155';ctx.lineWidth=Math.max(2, clamp(state.view.scale*0.035,1.2,6)+1.6);ctx.strokeRect(-pw/2,-ph/2,pw,ph);ctx.restore();
   // 标注文字最后绘制，避免被地胶色块盖住
   // 场地尺寸固定在场地包围盒正上方（屏幕坐标，不受旋转影响）
   const screenHalfH=(rot?fl:fw)*state.view.scale/2;
