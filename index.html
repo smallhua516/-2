@@ -512,6 +512,86 @@ function buildPlainCanvas(){
   return c;
 }
 /* 导出专用高清排版（方案二·上下布局）：上标题+横版拼接图，下横向报价条；金色合计，圆角卡片 */
+/* 组合余数（余料分三块）专用裁切说明面板：一个整条 + 切痕编号 + 居中说明 */
+function drawCutGuide(g,x,y,w,h,ppm){
+  const rp=(px,py,pw,ph,r)=>{ r=Math.min(r,pw/2,ph/2); g.beginPath(); g.moveTo(px+r,py); g.arcTo(px+pw,py,px+pw,py+ph,r); g.arcTo(px+pw,py+ph,px,py+ph,r); g.arcTo(px,py+ph,px,py,r); g.arcTo(px,py,px+pw,py,r); g.closePath(); };
+  const rem=r2(state.field.w-Math.floor(state.field.w/state.sw)*state.sw);
+  const left=r2(state.field.l*2/3), right=r2(state.field.l/3), halfW=r2(rem/2), buyLen=r1(left+0.1);
+  const pad=Math.round(ppm*0.45);
+  const fT=Math.round(ppm*0.36), fS=Math.round(ppm*0.25);
+  g.fillStyle='#fbfcfe'; rp(x,y,w,h,Math.round(ppm*0.3)); g.fill();
+  g.strokeStyle='#e8eef5'; g.lineWidth=Math.max(1,Math.round(ppm*0.02)); g.stroke();
+  g.textBaseline='middle'; g.textAlign='center';
+  g.fillStyle='#334155'; g.font=`bold ${fT}px Inter, Microsoft YaHei, sans-serif`;
+  g.fillText(`余料裁切说明：${qf(state.sw)}米分三块`, x+w/2, y+pad+fT/2);
+
+  const barC=CFG.remColor, lightC='#e8a76b';
+  const lines=[
+    `① 沿幅宽横切一刀 → ${fmt(rem)}m 主条 + ${fmt(halfW)}m 边角`,
+    `② 边角对半竖切 → 2 条 ${fmt(halfW)}×${fmt(right)}m`
+  ];
+  const gap=Math.round(ppm*0.8);
+  const blockAvail=w-pad*2;
+  let barW=Math.round(ppm*6.4), barH=Math.round(ppm*1.35);
+  // 宽度不够时先缩字号，再缩图宽，保证整体不溢出面板
+  let fS2=fS, maxTW=0;
+  for(;;){
+    g.font=`${fS2}px Inter, Microsoft YaHei, sans-serif`;
+    maxTW=Math.ceil(Math.max(...lines.map(t=>g.measureText(t).width)));
+    if(barW+gap+maxTW<=blockAvail || fS2<=Math.round(ppm*0.19)) break;
+    fS2--;
+  }
+  if(barW+gap+maxTW>blockAvail) barW=Math.max(Math.round(ppm*1.8), blockAvail-gap-maxTW);
+  const total=barW+gap+maxTW;
+  const startX=x+Math.round((w-total)/2);
+  const availTop=y+pad+fT+Math.round(ppm*0.35);
+  const availBottom=y+h-pad;
+  const barY=availTop+Math.round((availBottom-availTop-barH)/2);
+  const mainH=Math.round(barH*rem/state.sw), sideH=barH-mainH;
+
+  // 买料标注（图左上方）
+  g.textAlign='left'; g.fillStyle='#64748b'; g.font=`${Math.round(fS*0.92)}px Inter, Microsoft YaHei, sans-serif`;
+  g.fillText(`买 1 条 ${fmt(state.sw)}m 幅宽 × ${fmt(buyLen)}m 长`, startX, barY-Math.round(ppm*0.42));
+
+  // 整条：上主条 + 下边角
+  g.fillStyle=barC; g.fillRect(startX,barY,barW,mainH);
+  g.fillStyle=lightC; g.fillRect(startX,barY+mainH,barW,sideH);
+  // 虚线①（横向）+ 虚线②（竖向）
+  g.strokeStyle='#fff'; g.lineWidth=Math.max(2,Math.round(ppm*0.03)); g.setLineDash([Math.round(ppm*0.11),Math.round(ppm*0.08)]);
+  g.beginPath(); g.moveTo(startX,barY+mainH); g.lineTo(startX+barW,barY+mainH); g.stroke();
+  g.beginPath(); g.moveTo(startX+barW/2,barY+mainH); g.lineTo(startX+barW/2,barY+barH); g.stroke(); g.setLineDash([]);
+  // 外框
+  g.strokeStyle='#475569'; g.lineWidth=Math.max(1,Math.round(ppm*0.025)); g.strokeRect(startX,barY,barW,barH);
+  // 左侧 1.8m 幅宽标注
+  const ax=startX-Math.round(ppm*0.35);
+  g.strokeStyle='#64748b'; g.lineWidth=Math.max(1,Math.round(ppm*0.018));
+  g.beginPath(); g.moveTo(ax,barY); g.lineTo(ax,barY+barH); g.stroke();
+  const ar=Math.round(ppm*0.08);
+  g.beginPath(); g.moveTo(ax-ar,barY+ar); g.lineTo(ax,barY); g.lineTo(ax+ar,barY+ar); g.stroke();
+  g.beginPath(); g.moveTo(ax-ar,barY+barH-ar); g.lineTo(ax,barY+barH); g.lineTo(ax+ar,barY+barH-ar); g.stroke();
+  g.save(); g.translate(ax-Math.round(ppm*0.16),barY+barH/2); g.rotate(-Math.PI/2); g.textAlign='center'; g.fillStyle='#64748b'; g.font=`${fS}px Inter, Microsoft YaHei, sans-serif`; g.fillText(`${fmt(state.sw)}m 幅宽`,0,0); g.restore();
+  // 块内标注
+  g.textAlign='center'; g.fillStyle='#fff'; g.font=`bold ${fS}px Inter, Microsoft YaHei, sans-serif`;
+  g.fillText(`${fmt(rem)}m 主条 × ${fmt(left)}m`, startX+barW/2, barY+mainH/2);
+  g.font=`${Math.round(fS*0.88)}px Inter, Microsoft YaHei, sans-serif`;
+  g.fillText(`${fmt(halfW)}×${fmt(right)}m`, startX+barW/4, barY+mainH+sideH/2);
+  g.fillText(`${fmt(halfW)}×${fmt(right)}m`, startX+barW*3/4, barY+mainH+sideH/2);
+  // 切痕编号
+  g.fillStyle='#fff'; g.font=`bold ${Math.round(fS*0.85)}px Inter, sans-serif`; g.textAlign='left';
+  g.fillText('①', startX+Math.round(ppm*0.08), barY+mainH-Math.round(ppm*0.14));
+  g.fillText('②', startX+barW/2+Math.round(ppm*0.08), barY+barH-Math.round(ppm*0.14));
+
+  // 右侧：两行分割说明（垂直居中于图）
+  const tx=startX+barW+gap;
+  const lh=Math.round(ppm*0.62);
+  const startY=barY+barH/2-lh*(lines.length-1)/2;
+  g.textAlign='left';
+  lines.forEach((t,i)=>{
+    g.fillStyle='#475569'; g.font=`${fS2}px Inter, Microsoft YaHei, sans-serif`;
+    g.fillText(t, tx, startY+i*lh);
+  });
+}
+
 function buildExportCanvas(){
   const {w:fw,l:fl}=state.field;
   const q=buildQuotation();
@@ -533,8 +613,11 @@ function buildExportCanvas(){
     Math.round(padQ*2+fLabel+rowQ*infoLines.length+ppm*0.25),
     Math.round(padQ*2+fLabel+ppm*0.3+fBig),
     Math.round(ppm*2.2));
+  // 组合余数（余数分三块，derived 余数块出现）时在报价条下追加裁切说明面板
+  const isCombo=state.mats.some(m=>m.kind==='remainder'&&m.derived);
+  const cutH=isCombo?Math.round(ppm*4.0):0, gapCut=isCombo?Math.round(ppm*0.5):0;
   const cardW=cpad*2+imgW;
-  const cardH=headerH+gapTop+imgH+gapQ+quoteH+cpad;
+  const cardH=headerH+gapTop+imgH+gapQ+quoteH+gapCut+cutH+cpad;
   const W=outer*2+cardW, H=outer*2+cardH;
   const c=document.createElement('canvas'); c.width=W; c.height=H;
   const g=c.getContext('2d');
@@ -586,6 +669,8 @@ function buildExportCanvas(){
   g.fillText('合计用料', rx, labelY);
   g.fillStyle='#c08a1e'; g.font=`bold ${fBig}px Inter, Microsoft YaHei, sans-serif`;
   g.fillText(qf(q.total)+'平', rx, numY);
+  // 组合余数裁切说明面板
+  if(isCombo) drawCutGuide(g,imgX,qy+quoteH+gapCut,imgW,cutH,ppm);
   return c;
 }
 function copyPNG(builder=buildExportCanvas,btn=null){
