@@ -314,9 +314,9 @@ function draw(){
   // 地胶
   state.mats.forEach(m=>drawMat(m));
   // 场地外框画实线，覆盖地胶贴边的虚线（只有内部分割线是虚线）
-  // 外框线宽要略大于地胶虚线描边（随缩放最多 6px），否则小场地放大时虚线会从外框露出来
+  // 外框线宽比屏幕虚线的描边略宽（两者都随缩放自适应，保持细线观感）
   ctx.save(); ctx.translate(fcx,fcy); ctx.rotate(rot);
-  ctx.strokeStyle='#334155';ctx.lineWidth=Math.max(2, clamp(state.view.scale*0.035,1.2,6)+1.6);ctx.strokeRect(-pw/2,-ph/2,pw,ph);ctx.restore();
+  ctx.strokeStyle='#334155';ctx.lineWidth=clamp(state.view.scale*0.014,1,1.8)+0.9;ctx.strokeRect(-pw/2,-ph/2,pw,ph);ctx.restore();
   // 标注文字最后绘制，避免被地胶色块盖住
   // 场地尺寸固定在场地包围盒正上方（屏幕坐标，不受旋转影响）
   const screenHalfH=(rot?fl:fw)*state.view.scale/2;
@@ -336,8 +336,11 @@ function drawMat(m,g=ctx,view=state.view,fontSize=state.fontSize){
   const total=(view.rot||0)+m.rot;
   g.save(); g.translate(sx,sy); g.rotate(total);
   g.fillStyle=m.color; g.fillRect(-w/2,-h/2,w,h);
-  // 地胶之间的分界线用虚线，线宽/虚线随比例尺缩放（高清导出不发虚）
-  const lw=clamp(view.scale*0.035,1.2,6), d1=clamp(view.scale*0.14,5,20), d2=clamp(view.scale*0.09,3,13);
+  // 地胶之间的分界线用虚线；屏幕预览用更细且随缩放自适应的线宽/虚线，导出保持原比例
+  const exp=!!view.export;
+  const lw=exp?clamp(view.scale*0.035,1.2,6):clamp(view.scale*0.014,1,1.8);
+  const d1=exp?clamp(view.scale*0.14,5,20):clamp(view.scale*0.11,5,12);
+  const d2=exp?clamp(view.scale*0.09,3,13):clamp(view.scale*0.075,3,7);
   g.strokeStyle='rgba(15,23,42,.6)';g.lineWidth=lw;g.setLineDash([d1,d2]);g.strokeRect(-w/2,-h/2,w,h);g.setLineDash([]);
   // 文字随旋转，但避免倒置
   let a=((total%(2*Math.PI))+2*Math.PI)%(2*Math.PI);
@@ -501,11 +504,18 @@ function buildPlainCanvas(){
   const g=c.getContext('2d');
   g.fillStyle='#ffffff'; g.fillRect(0,0,W,H);
   g.textAlign='left'; g.textBaseline='middle'; g.fillStyle='#0f172a';
-  g.font=`bold ${Math.round(ppm*0.5)}px Inter, Microsoft YaHei, sans-serif`;
+  // 标题/副标题按可用宽度自适应字号
+  let pT=Math.round(ppm*0.5), pS=Math.round(ppm*0.34);
+  g.font=`bold ${pT}px Inter, Microsoft YaHei, sans-serif`;
+  let ptw=g.measureText('地胶拼接示意').width; if(ptw>imgW) pT=Math.max(14,Math.floor(pT*imgW/ptw));
+  const pSub=`场地 ${fmt(fw)}米（宽）× ${fmt(fl)}米（长）`;
+  g.font=`${pS}px Inter, Microsoft YaHei, sans-serif`;
+  ptw=g.measureText(pSub).width; if(ptw>imgW) pS=Math.max(10,Math.floor(pS*imgW/ptw));
+  g.font=`bold ${pT}px Inter, Microsoft YaHei, sans-serif`;
   g.fillText('地胶拼接示意', pad, pad+titleH/2);
-  g.fillStyle='#94a3b8'; g.font=`${Math.round(ppm*0.34)}px Inter, Microsoft YaHei, sans-serif`;
-  g.fillText(`场地 ${fmt(fw)}米（宽）× ${fmt(fl)}米（长）`, pad, pad+titleH+subH/2);
-  const view={scale:ppm,ox:pad,oy:pad+titleH+subH+gap,rot:0};
+  g.fillStyle='#94a3b8'; g.font=`${pS}px Inter, Microsoft YaHei, sans-serif`;
+  g.fillText(pSub, pad, pad+titleH+subH/2);
+  const view={scale:ppm,ox:pad,oy:pad+titleH+subH+gap,rot:0,export:true};
   g.fillStyle='#f8fafc'; g.fillRect(view.ox,view.oy,imgW,imgH);
   const fs=clamp(ppm*0.42,34,120);
   state.mats.forEach(m=>drawMat(m,g,view,fs));
@@ -606,9 +616,22 @@ function buildExportCanvas(){
   const headerH=Math.round(ppm*1.35);                   // 表头高度
   const gapTop=Math.round(ppm*0.5), gapQ=Math.round(ppm*0.55);
   const infoLines=q.lines.map(l=>`${qf(l.len)}米长*${qf(state.sw)}米宽*${l.count}条`);
-  const fLabel=Math.round(ppm*0.36), fDetail=Math.round(ppm*0.44), fBig=Math.round(ppm*1.05);
+  const fLabel=Math.round(ppm*0.36);
+  let fDetail=Math.round(ppm*0.44), fBig=Math.round(ppm*1.05);
   const rowQ=Math.round(ppm*0.62);
   const padQ=Math.round(ppm*0.7);
+  const leftW=Math.round(imgW*0.62);
+  // 文字按实际宽度自适应字号：小场地（ppm 大）时明细行、合计大数字不超出报价条
+  const measCtx=document.createElement('canvas').getContext('2d');
+  measCtx.font=`${fDetail}px Inter, Microsoft YaHei, sans-serif`;
+  const maxDetailW=Math.max(0,...infoLines.map(t=>measCtx.measureText(t).width));
+  const detailAvail=leftW-padQ*2;
+  if(maxDetailW>detailAvail&&maxDetailW>0) fDetail=Math.max(12,Math.floor(fDetail*detailAvail/maxDetailW));
+  const totalTxt=qf(q.total)+'平';
+  measCtx.font=`bold ${fBig}px Inter, Microsoft YaHei, sans-serif`;
+  const twTotal=measCtx.measureText(totalTxt).width;
+  const totalAvail=imgW-leftW-padQ*2;
+  if(twTotal>totalAvail&&twTotal>0) fBig=Math.max(14,Math.floor(fBig*totalAvail/twTotal));
   // 报价条高度同时满足：左侧标题+明细行、右侧标签+间隙+大数字，紧凑但不让标签与数字挤在一起
   const quoteH=Math.max(
     Math.round(padQ*2+fLabel+rowQ*infoLines.length+ppm*0.25),
@@ -635,14 +658,27 @@ function buildExportCanvas(){
   hg.addColorStop(0,'#f1f5f9'); hg.addColorStop(1,'#e8eef5');
   g.fillStyle=hg; g.fill();
   g.textBaseline='middle';
-  g.fillStyle='#1e293b'; g.font=`bold ${Math.round(ppm*0.62)}px Inter, Microsoft YaHei, sans-serif`;
+  // 表头字号自适应：标题与右侧场地信息按可用宽度缩排，避免小场地时重叠
+  let fTitle=Math.round(ppm*0.62), fInfo=Math.round(ppm*0.4);
+  const infoTxt=`场地 ${fmt(fw)}米（宽）× ${fmt(fl)}米（长）`;
+  g.font=`bold ${fTitle}px Inter, Microsoft YaHei, sans-serif`;
+  const twTitle=g.measureText('地胶拼接示意').width;
+  g.font=`${fInfo}px Inter, Microsoft YaHei, sans-serif`;
+  const twInfo=g.measureText(infoTxt).width;
+  const headGap=Math.round(ppm*0.5);
+  if(twTitle+twInfo+headGap>imgW){
+    const k=(imgW-headGap)/(twTitle+twInfo);
+    fTitle=Math.max(16,Math.floor(fTitle*k));
+    fInfo=Math.max(11,Math.floor(fInfo*k));
+  }
+  g.fillStyle='#1e293b'; g.font=`bold ${fTitle}px Inter, Microsoft YaHei, sans-serif`;
   g.textAlign='left'; g.fillText('地胶拼接示意', outer+cpad, outer+headerH/2);
-  g.fillStyle='#7c8a9a'; g.font=`${Math.round(ppm*0.4)}px Inter, Microsoft YaHei, sans-serif`;
-  g.textAlign='right'; g.fillText(`场地 ${fmt(fw)}米（宽）× ${fmt(fl)}米（长）`, outer+cardW-cpad, outer+headerH/2);
+  g.fillStyle='#7c8a9a'; g.font=`${fInfo}px Inter, Microsoft YaHei, sans-serif`;
+  g.textAlign='right'; g.fillText(infoTxt, outer+cardW-cpad, outer+headerH/2);
 
   // 横版拼接图
   const imgX=outer+cpad, imgY=outer+headerH+gapTop;
-  const view={scale:ppm,ox:imgX,oy:imgY,rot:0};
+  const view={scale:ppm,ox:imgX,oy:imgY,rot:0,export:true};
   g.fillStyle='#f8fafc'; g.fillRect(view.ox,view.oy,imgW,imgH);
   const fs=clamp(ppm*0.42,34,120);
   state.mats.forEach(m=>drawMat(m,g,view,fs));
@@ -652,7 +688,6 @@ function buildExportCanvas(){
   const qx=imgX, qy=imgY+imgH+gapQ;
   g.fillStyle='#f8fafc'; roundPath(qx,qy,imgW,quoteH,Math.round(ppm*0.35)); g.fill();
   g.strokeStyle='#eef2f7'; g.lineWidth=Math.max(1,Math.round(ppm*0.02)); g.stroke();
-  const leftW=Math.round(imgW*0.62);
   g.textAlign='left'; g.textBaseline='middle';
   g.fillStyle='#94a3b8'; g.font=`${fLabel}px Inter, Microsoft YaHei, sans-serif`;
   g.fillText('用料明细', qx+padQ, qy+padQ+fLabel/2);
