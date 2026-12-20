@@ -609,17 +609,20 @@ function buildExportCanvas(){
   // 通用圆角路径；roundTop 仅上方圆角（用于贴合卡片顶部的表头）
   const roundPath=(x,y,w,h,r)=>{ r=Math.min(r,w/2,h/2); g.beginPath(); g.moveTo(x+r,y); g.arcTo(x+w,y,x+w,y+h,r); g.arcTo(x+w,y+h,x,y+h,r); g.arcTo(x,y+h,x,y,r); g.arcTo(x,y,x+w,y,r); g.closePath(); };
   const roundTop=(x,y,w,h,r)=>{ r=Math.min(r,w/2,h/2); g.beginPath(); g.moveTo(x,y+h); g.lineTo(x,y+r); g.arcTo(x,y,x+r,y,r); g.lineTo(x+w-r,y); g.arcTo(x+w,y,x+w,y+r,r); g.lineTo(x+w,y+h); g.closePath(); };
-  // 长边约 2800px 高清
+  // 横版：长=横向，宽=纵向（ppm 只决定拼接图本身的尺寸）
   const ppm=clamp(2800/Math.max(fl,fw),170,420);
-  const outer=Math.round(ppm*0.7), cpad=Math.round(ppm*0.95);
-  const imgW=Math.ceil(fl*ppm), imgH=Math.ceil(fw*ppm); // 横版：长=横向，宽=纵向
-  const headerH=Math.round(ppm*1.35);                   // 表头高度
-  const gapTop=Math.round(ppm*0.5), gapQ=Math.round(ppm*0.55);
+  const imgW=Math.ceil(fl*ppm), imgH=Math.ceil(fw*ppm);
+  // UI 尺度：还要受拼接图高度约束，小/细长场地（图很扁）时表头、报价条、字体一起缩小，
+  // 避免"示意图很小、下面用料条巨大"的比例失衡
+  const u=Math.round(Math.min(ppm, Math.max(110, imgH/7)));
+  const outer=Math.round(u*0.7), cpad=Math.round(u*0.95);
+  const headerH=Math.round(u*1.35);                   // 表头高度
+  const gapTop=Math.round(u*0.5), gapQ=Math.round(u*0.55);
   const infoLines=q.lines.map(l=>`${qf(l.len)}米长*${qf(state.sw)}米宽*${l.count}条`);
-  const fLabel=Math.round(ppm*0.36);
-  let fDetail=Math.round(ppm*0.44), fBig=Math.round(ppm*1.05);
-  const rowQ=Math.round(ppm*0.62);
-  const padQ=Math.round(ppm*0.7);
+  const fLabel=Math.round(u*0.36);
+  let fDetail=Math.round(u*0.44), fBig=Math.round(u*1.05);
+  const rowQ=Math.round(u*0.62);
+  const padQ=Math.round(u*0.7);
   const leftW=Math.round(imgW*0.62);
   // 文字按实际宽度自适应字号：小场地（ppm 大）时明细行、合计大数字不超出报价条
   const measCtx=document.createElement('canvas').getContext('2d');
@@ -634,12 +637,12 @@ function buildExportCanvas(){
   if(twTotal>totalAvail&&twTotal>0) fBig=Math.max(14,Math.floor(fBig*totalAvail/twTotal));
   // 报价条高度同时满足：左侧标题+明细行、右侧标签+间隙+大数字，紧凑但不让标签与数字挤在一起
   const quoteH=Math.max(
-    Math.round(padQ*2+fLabel+rowQ*infoLines.length+ppm*0.25),
-    Math.round(padQ*2+fLabel+ppm*0.3+fBig),
-    Math.round(ppm*2.2));
+    Math.round(padQ*2+fLabel+rowQ*infoLines.length+u*0.25),
+    Math.round(padQ*2+fLabel+u*0.3+fBig),
+    Math.round(u*2.2));
   // 组合余数（余数分三块，derived 余数块出现）时在报价条下追加裁切说明面板
   const isCombo=state.mats.some(m=>m.kind==='remainder'&&m.derived);
-  const cutH=isCombo?Math.round(ppm*4.0):0, gapCut=isCombo?Math.round(ppm*0.5):0;
+  const cutH=isCombo?Math.round(u*4.0):0, gapCut=isCombo?Math.round(u*0.5):0;
   const cardW=cpad*2+imgW;
   const cardH=headerH+gapTop+imgH+gapQ+quoteH+gapCut+cutH+cpad;
   const W=outer*2+cardW, H=outer*2+cardH;
@@ -648,24 +651,24 @@ function buildExportCanvas(){
   g.fillStyle='#ffffff'; g.fillRect(0,0,W,H);
 
   // 卡片：圆角矩形 + 浅灰描边
-  roundPath(outer,outer,cardW,cardH,Math.round(ppm*0.85));
+  roundPath(outer,outer,cardW,cardH,Math.round(u*0.85));
   g.fillStyle='#ffffff'; g.fill();
-  g.strokeStyle='#dfe6ee'; g.lineWidth=Math.max(2,Math.round(ppm*0.045)); g.stroke();
+  g.strokeStyle='#dfe6ee'; g.lineWidth=Math.max(2,Math.round(u*0.045)); g.stroke();
 
   // 表头：浅蓝灰底（不刺眼的浅色，非纯黑），深色文字，顶部圆角贴合卡片
-  roundTop(outer,outer,cardW,headerH,Math.round(ppm*0.85));
+  roundTop(outer,outer,cardW,headerH,Math.round(u*0.85));
   const hg=g.createLinearGradient(outer,outer,outer,outer+headerH);
   hg.addColorStop(0,'#f1f5f9'); hg.addColorStop(1,'#e8eef5');
   g.fillStyle=hg; g.fill();
   g.textBaseline='middle';
   // 表头字号自适应：标题与右侧场地信息按可用宽度缩排，避免小场地时重叠
-  let fTitle=Math.round(ppm*0.62), fInfo=Math.round(ppm*0.4);
+  let fTitle=Math.round(u*0.62), fInfo=Math.round(u*0.4);
   const infoTxt=`场地 ${fmt(fw)}米（宽）× ${fmt(fl)}米（长）`;
   g.font=`bold ${fTitle}px Inter, Microsoft YaHei, sans-serif`;
   const twTitle=g.measureText('地胶拼接示意').width;
   g.font=`${fInfo}px Inter, Microsoft YaHei, sans-serif`;
   const twInfo=g.measureText(infoTxt).width;
-  const headGap=Math.round(ppm*0.5);
+  const headGap=Math.round(u*0.5);
   if(twTitle+twInfo+headGap>imgW){
     const k=(imgW-headGap)/(twTitle+twInfo);
     fTitle=Math.max(16,Math.floor(fTitle*k));
@@ -686,16 +689,16 @@ function buildExportCanvas(){
 
   // 底部横向报价条：左明细、右金色合计，紧贴拼接图
   const qx=imgX, qy=imgY+imgH+gapQ;
-  g.fillStyle='#f8fafc'; roundPath(qx,qy,imgW,quoteH,Math.round(ppm*0.35)); g.fill();
-  g.strokeStyle='#eef2f7'; g.lineWidth=Math.max(1,Math.round(ppm*0.02)); g.stroke();
+  g.fillStyle='#f8fafc'; roundPath(qx,qy,imgW,quoteH,Math.round(u*0.35)); g.fill();
+  g.strokeStyle='#eef2f7'; g.lineWidth=Math.max(1,Math.round(u*0.02)); g.stroke();
   g.textAlign='left'; g.textBaseline='middle';
   g.fillStyle='#94a3b8'; g.font=`${fLabel}px Inter, Microsoft YaHei, sans-serif`;
   g.fillText('用料明细', qx+padQ, qy+padQ+fLabel/2);
   g.fillStyle='#334155'; g.font=`${fDetail}px Inter, Microsoft YaHei, sans-serif`;
-  infoLines.forEach((line,i)=>{ g.fillText(line, qx+padQ, qy+padQ+fLabel+Math.round(ppm*0.28)+i*rowQ+fDetail/2); });
+  infoLines.forEach((line,i)=>{ g.fillText(line, qx+padQ, qy+padQ+fLabel+Math.round(u*0.28)+i*rowQ+fDetail/2); });
   // 竖分隔线
   const divX=qx+leftW;
-  g.strokeStyle='#e2e8f0'; g.lineWidth=Math.max(1,Math.round(ppm*0.02));
+  g.strokeStyle='#e2e8f0'; g.lineWidth=Math.max(1,Math.round(u*0.02));
   g.beginPath(); g.moveTo(divX,qy+padQ); g.lineTo(divX,qy+quoteH-padQ); g.stroke();
   // 右侧合计：标签 + 金色大数字（与"平"同字号）
   const rx=divX+padQ;
@@ -706,7 +709,7 @@ function buildExportCanvas(){
   g.fillStyle='#c08a1e'; g.font=`bold ${fBig}px Inter, Microsoft YaHei, sans-serif`;
   g.fillText(qf(q.total)+'平', rx, numY);
   // 组合余数裁切说明面板
-  if(isCombo) drawCutGuide(g,imgX,qy+quoteH+gapCut,imgW,cutH,ppm);
+  if(isCombo) drawCutGuide(g,imgX,qy+quoteH+gapCut,imgW,cutH,u);
   return c;
 }
 function copyPNG(builder=buildExportCanvas,btn=null){
