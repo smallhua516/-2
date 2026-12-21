@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>地胶拼接可视化工具 V2.1</title>
+<title>地胶拼接可视化工具 · 改进版</title>
 <link rel="icon" type="image/png" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAQAAAAEACAYAAABccqhmAAAFHUlEQVR42u3csWsbVxzAcd0haDOJgkCTpo5tNo1Z6qGQf8Bj+lcYuqSlyRLwX9GM/gcKHZwlo7e0Y6ebDgTlprTT62RxuJFsKe/dvef7fCaBfOiw9PvqvZPlKoQwA6ap9isAAQAEABAAQAAAAQAEABAAQAAAAQAEACjRPMeTatrOFxR4lNarRZXT+VQ5fBnIwCMIEwyAwYdxQzB4AB4y9OvVwiuCR6lpu6xiMGgA9g2/gUcQxonAIAEw+JBnCJIH4FPDb/Dh4SFIGYGkAbg7/AYfTgtBqgjUhh/yc3deUn1iVht+mG4Eom8B+idp8CH+liDmdqA2/FDWaiDmSqBOMfxA8hVByCYA9vxQ5jWBOvVJAvnO12cHwL4fyr0eUMcafqC86wHRtgDe/aG8rYB/CQYTdnIA7P2h/GsBVgBgBeDdH6a4CsjmvwI/e/1xd/ufdz94ZnmUvvzu193t9y+flHsNIBXDz2OW2+u79suB6b7Ojw5Aqv2/4UcEhr8O4FMAmDABAAEApmhewkn2PzqBqe71rQAAAQAEABAAQAAAAQAEABAAQAAAAQAEABAAQABAAAABAAQAEABAAAABAAQAEABAAAABAAQAEABAAAABAAQAEABAAAABAAQAEABAAAABAAQAEABAAICY5iWc5PuXT7a3t5+9/ri872cOcbzjhzx+8262zHm2qhDCUQc0bbc7YL1aRDuRzdn53vs+XPws1RTp6eUve++7ub6K9jhN2816c1nZAgACAAgAIACAAAACAAIACAAgAIAAAAIACAAgAIAAAAIACAAgAIAAAAIACAAgAIAAAAIACAAgAIAAAAIACAAgAIAAAAIACAAgAIAAAAIACAAgAIAAAAIACAAgAIAAAAIAAgAIADA58xJO8t/n32xvb3/x25/L+37mEMc7fsjjN5ezZc6zVYUQjjqgabvdAevVItqJbM7O997314/fSjVF+vrNH3vvu7m+ivY4TdvNenNZ2QIAAgAIACAAgAAAAgACAAgAIACAAAACAAgAIACAAAACAAgAIACAAAACAAgAIACAAAACAAgAIACAAAACAAgAIACAAAACAAgAIACAAAACAAgAIACAAAACAAgAIACAAAACAAIACAAwOfMSTvLv73/a3t7+6vdXy/t+5hDHO37I4zdvzpc5z1YVQjjqgKbtdgesV4toJ7I5O99738XyrVRTpMvti7333VxfRXucpu1mvbmsbAEAAQAEABAAQAAAAQABAAQAEABAAAABAAQAEABAAAABAAQAEABAAAABAAQAEABAAAABAAQAEABAAAABAAQAEABAAAABAAQAEABAAAABAAQAEABAAAABAAQA+L95CSd5uX3hmQIrAEAAAAEABg7AerWobm83bRftRC6Wbz0bTEbM13t/DvvzWdwKQAQw/BPfAogAhn84VQjhlCVH6C05PKswosG3AKmuAwDDDX+WWwCggGsAVgFQ9ru/FQBYAcSvETDcu/9oATh12QHE8zlzWMd8cKsAKGPvn+wagAhA/kv/qAG4WyERgPTDH2MLHm0F4HoAlLHvT7YFcD0A8t/39530XYAHnGy4EwbPIGSy7E+2AnBNAMoZ/mQBEAHIf/iTbQEObQdsCeDhg59y+AcJwL4ICAHcv0JO/enaIAEQAshr8EcJwKEICAJTHvgxhn+UABwbA5iCsf6QbtQACAEGf9y/oM0iAIKAgRcAYGD+JRgIACAAgAAAAgAIACAAgAAAAgAIAFCy/wAmSQ9eGZdMqgAAAABJRU5ErkJggg==">
 <script src="https://cdn.tailwindcss.com"></script>
 <link href="https://cdn.jsdelivr.net/npm/font-awesome@4.7.0/css/font-awesome.min.css" rel="stylesheet">
@@ -558,19 +558,42 @@ function drawCutGuide(g,x,y,w,h,ppm){
   const availTop=y+pad+fT+Math.round(ppm*0.35);
   const availBottom=y+h-pad;
   const barY=availTop+Math.round((availBottom-availTop-barH)/2);
-  const mainH=Math.round(barH*rem/state.sw), sideH=barH-mainH;
+  const mainH=Math.round(barH*rem/state.sw);
+  const sideH=Math.round(barH*halfW/state.sw);
+  const wasteH=Math.max(0,barH-mainH-sideH); // 1.8m 幅宽里切完主条+边角后剩下的余料
+  const wasteM=r2(state.sw-rem-halfW);
 
   // 买料标注（图左上方）
   g.textAlign='left'; g.fillStyle='#64748b'; g.font=`${Math.round(fS*0.92)}px Inter, Microsoft YaHei, sans-serif`;
   g.fillText(`买 1 条 ${fmt(state.sw)}m 幅宽 × ${fmt(buyLen)}m 长`, startX, barY-Math.round(ppm*0.42));
 
-  // 整条：上主条 + 下边角
+  // 整条：上主条 + 下边角 + 底部余料（空白斜线阴影）
   g.fillStyle=barC; g.fillRect(startX,barY,barW,mainH);
   g.fillStyle=lightC; g.fillRect(startX,barY+mainH,barW,sideH);
-  // 虚线①（横向）+ 虚线②（竖向）
+  if(wasteH>2){
+    const wy=barY+mainH+sideH;
+    g.save(); g.beginPath(); g.rect(startX,wy,barW,wasteH); g.clip();
+    g.fillStyle='#f8fafc'; g.fillRect(startX,wy,barW,wasteH);
+    g.strokeStyle='#cbd5e1'; g.lineWidth=Math.max(1,Math.round(ppm*0.014));
+    const step=Math.max(4,Math.round(ppm*0.14));
+    g.beginPath();
+    for(let sx=startX-wasteH; sx<startX+barW+wasteH; sx+=step){ g.moveTo(sx,wy+wasteH); g.lineTo(sx+wasteH,wy); }
+    g.stroke(); g.restore();
+    const wTxt=`余 ${fmt(wasteM)}m`;
+    const fW=Math.max(9,Math.round(fS*0.74));
+    if(wasteH>=fW*1.05){
+      g.font=`${fW}px Inter, Microsoft YaHei, sans-serif`;
+      const wtw=g.measureText(wTxt).width, cleft=Math.round(ppm*0.12);
+      g.fillStyle='#f8fafc';
+      g.fillRect(startX+barW/2-wtw/2-cleft, wy+1, wtw+cleft*2, wasteH-2);
+      g.fillStyle='#64748b'; g.textAlign='center';
+      g.fillText(wTxt,startX+barW/2, wy+wasteH/2);
+    }
+  }
+  // 虚线①（横向，主条/边角分界）+ 虚线②（竖向，只在边角带内）
   g.strokeStyle='#fff'; g.lineWidth=Math.max(2,Math.round(ppm*0.03)); g.setLineDash([Math.round(ppm*0.11),Math.round(ppm*0.08)]);
   g.beginPath(); g.moveTo(startX,barY+mainH); g.lineTo(startX+barW,barY+mainH); g.stroke();
-  g.beginPath(); g.moveTo(startX+barW/2,barY+mainH); g.lineTo(startX+barW/2,barY+barH); g.stroke(); g.setLineDash([]);
+  g.beginPath(); g.moveTo(startX+barW/2,barY+mainH); g.lineTo(startX+barW/2,barY+mainH+sideH); g.stroke(); g.setLineDash([]);
   // 外框
   g.strokeStyle='#475569'; g.lineWidth=Math.max(1,Math.round(ppm*0.025)); g.strokeRect(startX,barY,barW,barH);
   // 左侧 1.8m 幅宽标注
@@ -590,7 +613,7 @@ function drawCutGuide(g,x,y,w,h,ppm){
   // 切痕编号
   g.fillStyle='#fff'; g.font=`bold ${Math.round(fS*0.85)}px Inter, sans-serif`; g.textAlign='left';
   g.fillText('①', startX+Math.round(ppm*0.08), barY+mainH-Math.round(ppm*0.14));
-  g.fillText('②', startX+barW/2+Math.round(ppm*0.08), barY+barH-Math.round(ppm*0.14));
+  g.fillText('②', startX+barW/2+Math.round(ppm*0.08), barY+mainH+sideH-Math.round(ppm*0.14));
 
   // 右侧：两行分割说明（垂直居中于图）
   const tx=startX+barW+gap;
